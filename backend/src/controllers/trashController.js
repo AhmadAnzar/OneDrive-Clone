@@ -5,6 +5,61 @@ import User from '../models/User.js';
 import { deleteFile as deleteFileUtil } from '../utils/fileUtils.js';
 import fs from 'fs';
 
+// Helper function to recursively restore folder children
+const restoreChildren = async (parentId) => {
+  const children = await File.find({
+    parent: parentId,
+    isDeleted: true
+  });
+
+  for (const child of children) {
+    child.isDeleted = false;
+    child.deletedAt = null;
+    await child.save();
+
+    // If child is a folder, recursively restore its children
+    if (child.type === 'folder') {
+      await restoreChildren(child._id);
+    }
+  }
+};
+
+// Helper function to recursively delete folder children permanently
+const permanentlyDeleteChildren = async (parentId) => {
+  const children = await File.find({
+    parent: parentId,
+    isDeleted: true
+  });
+
+  let totalSize = 0;
+
+  for (const child of children) {
+    // If child is a folder, recursively delete its children first
+    if (child.type === 'folder') {
+      totalSize += await permanentlyDeleteChildren(child._id);
+    } else if (child.type === 'file' && child.path) {
+      // Delete physical file
+      deleteFileUtil(child.path);
+
+      // Delete all versions
+      const versions = await FileVersion.find({ file: child._id });
+      for (const version of versions) {
+        if (version.path) {
+          deleteFileUtil(version.path);
+        }
+      }
+      await FileVersion.deleteMany({ file: child._id });
+
+      totalSize += child.size;
+    }
+
+    // Delete file/folder record
+    await File.deleteOne({ _id: child._id });
+  }
+
+  return totalSize;
+};
+
 // @desc    Get all trashed files
 // @route   GET /api/trash
 // @access  Private
@@ -42,6 +97,11 @@ export const restoreFile = async (req, res) => {
     file.deletedAt = null;
     await file.save();
 
+    // If it's a folder, recursively restore all children
+    if (file.type === 'folder') {
+      await restoreChildren(file._id);
+    }
+
     // Log activity
     await Activity.create({
       user: req.user._id,
@@ -71,8 +131,13 @@ export const permanentlyDeleteFile = async (req, res) => {
       return res.status(404).json({ message: 'File not found in trash' });
     }
 
-    // Delete physical file if it's a file (not folder)
-    if (file.type === 'file' && file.path) {
+    let totalSize = 0;
+
+    // If it's a folder, recursively delete all children
+    if (file.type === 'folder') {
+      totalSize += await permanentlyDeleteChildren(file._id);
+    } else if (file.type === 'file' && file.path) {
+      // Delete physical file
       deleteFileUtil(file.path);
 
       // Delete all versions
@@ -84,14 +149,18 @@ export const permanentlyDeleteFile = async (req, res) => {
       }
       await FileVersion.deleteMany({ file: file._id });
 
-      // Update user storage
-      const user = await User.findById(req.user._id);
-      user.storageUsed = Math.max(0, user.storageUsed - file.size);
-      await user.save();
+      totalSize += file.size;
     }
 
-    // Delete file record
+    // Delete file/folder record
     await File.deleteOne({ _id: file._id });
+
+    // Update user storage if any storage was used
+    if (totalSize > 0) {
+      const user = await User.findById(req.user._id);
+      user.storageUsed = Math.max(0, user.storageUsed - totalSize);
+      await user.save();
+    }
 
     res.json({ message: 'File permanently deleted' });
   } catch (error) {
@@ -104,6 +173,8 @@ export const permanentlyDeleteFile = async (req, res) => {
 // @access  Private
 export const emptyTrash = async (req, res) => {
   try {
+    // Only get top-level trashed items (not children of trashed folders)
+    // to avoid double-processing
     const files = await File.find({
       owner: req.user._id,
       isDeleted: true
@@ -112,7 +183,10 @@ export const emptyTrash = async (req, res) => {
     let totalSize = 0;
 
     for (const file of files) {
-      if (file.type === 'file' && file.path) {
+      if (file.type === 'folder') {
+        // Recursively delete children
+        totalSize += await permanentlyDeleteChildren(file._id);
+      } else if (file.type === 'file' && file.path) {
         deleteFileUtil(file.path);
 
         // Delete all versions
@@ -131,9 +205,11 @@ export const emptyTrash = async (req, res) => {
     }
 
     // Update user storage
-    const user = await User.findById(req.user._id);
-    user.storageUsed = Math.max(0, user.storageUsed - totalSize);
-    await user.save();
+    if (totalSize > 0) {
+      const user = await User.findById(req.user._id);
+      user.storageUsed = Math.max(0, user.storageUsed - totalSize);
+      await user.save();
+    }
 
     res.json({ message: `Trash emptied. ${files.length} items deleted permanently.` });
   } catch (error) {

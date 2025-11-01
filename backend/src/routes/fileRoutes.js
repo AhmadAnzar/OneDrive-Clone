@@ -8,7 +8,8 @@ import {
   renameFile,
   moveFile,
   toggleStar,
-  deleteFile as deleteFileController
+  deleteFile as deleteFileController,
+  getBreadcrumbs
 } from '../controllers/fileController.js';
 import { protect } from '../middleware/auth.js';
 import upload from '../middleware/upload.js';
@@ -20,6 +21,7 @@ router.post('/folder', protect, createFolder);
 router.get('/', protect, getFiles);
 router.get('/:id', protect, getFileById);
 router.get('/:id/download', protect, downloadFile);
+router.get('/:id/breadcrumbs', protect, getBreadcrumbs);
 router.put('/:id/rename', protect, renameFile);
 router.put('/:id/move', protect, moveFile);
 router.put('/:id/star', protect, toggleStar);

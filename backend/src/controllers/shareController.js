@@ -52,12 +52,23 @@ export const shareFile = async (req, res) => {
         });
 
         // Create notification
-        await Notification.create({
+        const notification = await Notification.create({
           recipient: user._id,
           sender: req.user._id,
           type: 'file_shared',
           file: file._id,
           message: `${req.user.name} shared "${file.name}" with you`
+        });
+
+        // Emit real-time notification
+        const io = req.app.get('io');
+        const populatedNotification = await Notification.findById(notification._id)
+          .populate('sender', 'name email avatar')
+          .populate('file', 'name type');
+
+        io.emit('notification', {
+          userId: user._id.toString(),
+          notification: populatedNotification
         });
       }
     }

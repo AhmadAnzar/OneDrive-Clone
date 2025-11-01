@@ -79,6 +79,14 @@ export const uploadFile = async (req, res) => {
       details: { fileName: file.name, size: file.size }
     });
 
+    // Emit real-time update to all clients
+    const io = req.app.get('io');
+    io.emit('file_created', {
+      file: await file.populate('owner', 'name email avatar'),
+      userId: req.user._id.toString(),
+      parent: parent || null
+    });
+
     res.status(201).json(file);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -90,7 +98,7 @@ export const uploadFile = async (req, res) => {
 // @access  Private
 export const getFiles = async (req, res) => {
   try {
-    const { parent, search, type, starred, recent } = req.query;
+    const { parent, search, type, starred, recent, sortBy, sortOrder } = req.query;
 
     let query = {
       owner: req.user._id,
@@ -104,9 +112,9 @@ export const getFiles = async (req, res) => {
       query.parent = parent;
     }
 
-    // Search by name
+    // Search by name (using regex for partial matching)
     if (search) {
-      query.$text = { $search: search };
+      query.name = { $regex: search, $options: 'i' };
     }
 
     // Filter by starred
@@ -114,21 +122,45 @@ export const getFiles = async (req, res) => {
       query.isStarred = true;
     }
 
+    // Determine sort options
+    let sortOptions = {};
+    if (sortBy) {
+      switch (sortBy) {
+        case 'name':
+          sortOptions.name = sortOrder === 'desc' ? -1 : 1;
+          break;
+        case 'size':
+          sortOptions.size = sortOrder === 'desc' ? -1 : 1;
+          break;
+        case 'modified':
+        case 'date':
+          sortOptions.updatedAt = sortOrder === 'desc' ? -1 : 1;
+          break;
+        default:
+          sortOptions.type = -1; // Folders first
+          sortOptions.createdAt = -1; // Newest first
+      }
+    } else {
+      // Default sort: folders first, then by creation date
+      sortOptions.type = -1;
+      sortOptions.createdAt = -1;
+    }
+
     // Get files
     let filesQuery = File.find(query)
       .populate('owner', 'name email avatar')
       .populate('sharedWith.user', 'name email avatar')
-      .sort({ type: -1, createdAt: -1 });
+      .sort(sortOptions);
 
-    // Recent files (last 7 days, excluding folders)
+    // Recent files (last 30 days, excluding folders) - like OneDrive
     if (recent === 'true') {
-      const sevenDaysAgo = new Date();
-      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-      query.createdAt = { $gte: sevenDaysAgo };
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      query.lastAccessedAt = { $gte: thirtyDaysAgo, $ne: null };
       query.type = 'file';
       filesQuery = File.find(query)
         .populate('owner', 'name email avatar')
-        .sort({ createdAt: -1 })
+        .sort({ lastAccessedAt: -1 }) // Most recently accessed first
         .limit(50);
     }
 
@@ -214,6 +246,10 @@ export const downloadFile = async (req, res) => {
       return res.status(404).json({ message: 'File not found on server' });
     }
 
+    // Update last accessed time (for Recent files - like OneDrive)
+    file.lastAccessedAt = new Date();
+    await file.save();
+
     // Log activity
     await Activity.create({
       user: req.user._id,
@@ -286,6 +322,14 @@ export const createFolder = async (req, res) => {
       details: { folderName: folder.name }
     });
 
+    // Emit real-time update to all clients
+    const io = req.app.get('io');
+    io.emit('file_created', {
+      file: await folder.populate('owner', 'name email avatar'),
+      userId: req.user._id.toString(),
+      parent: parent || null
+    });
+
     res.status(201).json(folder);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -297,7 +341,7 @@ export const createFolder = async (req, res) => {
 // @access  Private
 export const renameFile = async (req, res) => {
   try {
-    const { name } = req.body;
+    const { name, lastModified } = req.body;
 
     if (!name) {
       return res.status(400).json({ message: 'Name is required' });
@@ -313,6 +357,19 @@ export const renameFile = async (req, res) => {
       return res.status(404).json({ message: 'File not found' });
     }
 
+    // Check for version conflict
+    if (lastModified && file.updatedAt > new Date(lastModified)) {
+      return res.status(409).json({
+        message: 'Conflict detected',
+        conflict: true,
+        serverVersion: {
+          name: file.name,
+          modifiedAt: file.updatedAt,
+          modifiedBy: file.owner
+        }
+      });
+    }
+
     const oldName = file.name;
     file.name = name;
     await file.save();
@@ -323,6 +380,15 @@ export const renameFile = async (req, res) => {
       action: 'rename',
       targetFile: file._id,
       details: { oldName, newName: name }
+    });
+
+    // Emit real-time update to all clients
+    const io = req.app.get('io');
+    io.emit('file_renamed', {
+      fileId: file._id.toString(),
+      oldName,
+      newName: name,
+      userId: req.user._id.toString()
     });
 
     res.json(file);
@@ -361,6 +427,7 @@ export const moveFile = async (req, res) => {
       }
     }
 
+    const oldParent = file.parent;
     file.parent = parent === 'null' ? null : parent;
     await file.save();
 
@@ -370,6 +437,15 @@ export const moveFile = async (req, res) => {
       action: 'move',
       targetFile: file._id,
       details: { fileName: file.name }
+    });
+
+    // Emit real-time update to all clients
+    const io = req.app.get('io');
+    io.emit('file_moved', {
+      fileId: file._id.toString(),
+      oldParent,
+      newParent: parent === 'null' ? null : parent,
+      userId: req.user._id.toString()
     });
 
     res.json(file);
@@ -412,9 +488,36 @@ export const toggleStar = async (req, res) => {
       details: { fileName: file.name }
     });
 
+    // Emit real-time update to all clients
+    const io = req.app.get('io');
+    io.emit('file_starred', {
+      fileId: file._id.toString(),
+      isStarred: file.isStarred,
+      userId: req.user._id.toString()
+    });
+
     res.json(file);
   } catch (error) {
     res.status(500).json({ message: error.message });
+  }
+};
+
+// Helper function to recursively mark folder children as deleted
+const markChildrenAsDeleted = async (parentId, deletedAt) => {
+  const children = await File.find({
+    parent: parentId,
+    isDeleted: false
+  });
+
+  for (const child of children) {
+    child.isDeleted = true;
+    child.deletedAt = deletedAt;
+    await child.save();
+
+    // If child is a folder, recursively mark its children
+    if (child.type === 'folder') {
+      await markChildrenAsDeleted(child._id, deletedAt);
+    }
   }
 };
 
@@ -433,10 +536,17 @@ export const deleteFile = async (req, res) => {
       return res.status(404).json({ message: 'File not found' });
     }
 
+    const deletedAt = new Date();
+
     // Mark as deleted
     file.isDeleted = true;
-    file.deletedAt = new Date();
+    file.deletedAt = deletedAt;
     await file.save();
+
+    // If it's a folder, recursively mark all children as deleted
+    if (file.type === 'folder') {
+      await markChildrenAsDeleted(file._id, deletedAt);
+    }
 
     // Log activity
     await Activity.create({
@@ -446,7 +556,59 @@ export const deleteFile = async (req, res) => {
       details: { fileName: file.name }
     });
 
+    // Emit real-time update to all clients
+    const io = req.app.get('io');
+    io.emit('file_deleted', {
+      fileId: file._id.toString(),
+      userId: req.user._id.toString(),
+      parent: file.parent
+    });
+
     res.json({ message: 'File moved to trash' });
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get folder breadcrumb path
+// @route   GET /api/files/:id/breadcrumbs
+// @access  Private
+export const getBreadcrumbs = async (req, res) => {
+  try {
+    const folder = await File.findOne({
+      _id: req.params.id,
+      owner: req.user._id,
+      type: 'folder',
+      isDeleted: false
+    });
+
+    if (!folder) {
+      return res.status(404).json({ message: 'Folder not found' });
+    }
+
+    // Build breadcrumb trail by traversing up the parent chain
+    const breadcrumbs = [];
+    let currentFolder = folder;
+
+    while (currentFolder) {
+      breadcrumbs.unshift({
+        id: currentFolder._id,
+        name: currentFolder.name
+      });
+
+      if (currentFolder.parent) {
+        currentFolder = await File.findOne({
+          _id: currentFolder.parent,
+          owner: req.user._id,
+          type: 'folder',
+          isDeleted: false
+        });
+      } else {
+        currentFolder = null;
+      }
+    }
+
+    res.json(breadcrumbs);
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

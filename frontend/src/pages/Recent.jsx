@@ -9,11 +9,11 @@ function Recent() {
 
   useEffect(() => {
     fetchFiles({ recent: 'true' });
-  }, []);
+  }, [fetchFiles]);
 
   return (
     <div className="flex flex-col h-full">
-      <CommandBar showBreadcrumb={false} />
+      <CommandBar showBreadcrumb={false} showActions={false} />
 
       <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white flex items-center">

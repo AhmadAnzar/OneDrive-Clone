@@ -8,7 +8,6 @@ import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import MyFiles from './pages/MyFiles';
 import SharedWithMe from './pages/SharedWithMe';
-import Recent from './pages/Recent';
 import Starred from './pages/Starred';
 import Trash from './pages/Trash';
 import Profile from './pages/Profile';
@@ -72,7 +71,6 @@ function App() {
             <Route index element={<MyFiles />} />
             <Route path="folder/:folderId" element={<MyFiles />} />
             <Route path="shared" element={<SharedWithMe />} />
-            <Route path="recent" element={<Recent />} />
             <Route path="starred" element={<Starred />} />
             <Route path="trash" element={<Trash />} />
             <Route path="profile" element={<Profile />} />

@@ -4,7 +4,8 @@ import {
   login,
   getMe,
   updateProfile,
-  logout
+  logout,
+  searchUsers
 } from '../controllers/authController.js';
 import { protect } from '../middleware/auth.js';
 
@@ -15,5 +16,6 @@ router.post('/login', login);
 router.post('/logout', protect, logout);
 router.get('/me', protect, getMe);
 router.put('/profile', protect, updateProfile);
+router.get('/search-users', protect, searchUsers);
 
 export default router;

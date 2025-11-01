@@ -1,27 +1,40 @@
 import { NavLink } from 'react-router-dom';
-import { Cloud, Home, Users, Clock, Star, Trash2, Plus, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { Cloud, Home, Users, Star, Trash2, Plus, Menu, X, Upload, FolderPlus, FolderUp } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
 import useAuthStore from '../store/authStore';
 import { formatBytes } from '../utils/helpers';
 
-function Sidebar() {
+function Sidebar({ onCreateFolder, onUpload, onFolderUpload }) {
   const { user } = useAuthStore();
   const [isCollapsed, setIsCollapsed] = useState(false);
+  const [showNewMenu, setShowNewMenu] = useState(false);
+  const newMenuRef = useRef(null);
 
   const navItems = [
     { to: '/dashboard', icon: Home, label: 'My files', end: true },
     { to: '/dashboard/shared', icon: Users, label: 'Shared' },
-    { to: '/dashboard/recent', icon: Clock, label: 'Recent' },
     { to: '/dashboard/starred', icon: Star, label: 'Starred' },
     { to: '/dashboard/trash', icon: Trash2, label: 'Recycle bin' },
   ];
 
   const storagePercentage = user ? (user.storageUsed / user.storageLimit) * 100 : 0;
 
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (newMenuRef.current && !newMenuRef.current.contains(event.target)) {
+        setShowNewMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   return (
-    <div className={`bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col transition-all duration-300 ${isCollapsed ? 'w-16' : 'w-64'}`}>
+    <div className={`bg-white dark:bg-gray-900 border-r border-gray-200 dark:border-gray-700 flex flex-col transition-all duration-300 flex-shrink-0 ${isCollapsed ? 'w-16' : 'w-64'}`}>
       {/* Header with logo and collapse button */}
-      <div className="h-12 flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="h-14 flex items-center justify-between px-4 border-b border-gray-200 dark:border-gray-700 flex-shrink-0">
         {!isCollapsed && (
           <div className="flex items-center space-x-2">
             <Cloud className="h-6 w-6 text-onedrive-blue" />
@@ -41,11 +54,57 @@ function Sidebar() {
 
       {/* New button */}
       {!isCollapsed && (
-        <div className="p-4">
-          <button className="w-full bg-onedrive-blue hover:bg-onedrive-darkBlue text-white rounded-md px-4 py-2.5 flex items-center justify-center space-x-2 transition-colors shadow-sm">
+        <div className="p-4 relative" ref={newMenuRef}>
+          <button
+            onClick={() => setShowNewMenu(!showNewMenu)}
+            className={`w-full bg-onedrive-blue hover:bg-onedrive-darkBlue text-white rounded-md px-4 py-2.5 flex items-center justify-center space-x-2 transition-colors shadow-sm ${
+              showNewMenu ? 'bg-onedrive-darkBlue' : ''
+            }`}
+          >
             <Plus className="h-5 w-5" />
             <span className="font-medium">New</span>
           </button>
+
+          {/* Dropdown menu */}
+          {showNewMenu && (
+            <div className="absolute left-4 right-4 mt-2 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg z-50 py-2">
+              <button
+                onClick={() => {
+                  onCreateFolder?.();
+                  setShowNewMenu(false);
+                }}
+                className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                <FolderPlus className="h-4 w-4 mr-3" />
+                <span>New folder</span>
+              </button>
+
+              {/* Divider */}
+              <div className="h-px bg-gray-200 dark:bg-gray-700 my-2"></div>
+
+              <button
+                onClick={() => {
+                  onUpload?.();
+                  setShowNewMenu(false);
+                }}
+                className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                <Upload className="h-4 w-4 mr-3" />
+                <span>Upload files</span>
+              </button>
+
+              <button
+                onClick={() => {
+                  onFolderUpload?.();
+                  setShowNewMenu(false);
+                }}
+                className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              >
+                <FolderUp className="h-4 w-4 mr-3" />
+                <span>Upload folder</span>
+              </button>
+            </div>
+          )}
         </div>
       )}
 

@@ -141,3 +141,31 @@ export const logout = async (req, res) => {
     res.status(500).json({ message: error.message });
   }
 };
+
+// @desc    Search users by email or name
+// @route   GET /api/auth/search-users
+// @access  Private
+export const searchUsers = async (req, res) => {
+  try {
+    const { query } = req.query;
+
+    if (!query || query.length < 2) {
+      return res.status(400).json({ message: 'Search query must be at least 2 characters' });
+    }
+
+    // Search users by name or email (case insensitive)
+    const users = await User.find({
+      $or: [
+        { name: { $regex: query, $options: 'i' } },
+        { email: { $regex: query, $options: 'i' } }
+      ],
+      _id: { $ne: req.user._id } // Exclude current user
+    })
+      .select('name email avatar')
+      .limit(10);
+
+    res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};

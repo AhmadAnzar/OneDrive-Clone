@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react';
 import { notificationAPI } from '../services/api';
 import { getSocket } from '../services/socket';
+import useAuthStore from '../store/authStore';
 
 export const useNotifications = () => {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(false);
+  const { user } = useAuthStore();
 
   const fetchNotifications = async () => {
     setLoading(true);
@@ -46,6 +48,9 @@ export const useNotifications = () => {
     try {
       await notificationAPI.deleteNotification(id);
       setNotifications((prev) => prev.filter((notif) => notif._id !== id));
+      if (notifications.find((n) => n._id === id && !n.isRead)) {
+        setUnreadCount((prev) => Math.max(0, prev - 1));
+      }
     } catch (error) {
       console.error('Failed to delete notification:', error);
     }
@@ -56,19 +61,22 @@ export const useNotifications = () => {
 
     // Listen for real-time notifications
     const socket = getSocket();
-    if (socket) {
-      socket.on('notification', (notification) => {
-        setNotifications((prev) => [notification, ...prev]);
-        setUnreadCount((prev) => prev + 1);
-      });
-    }
+    if (socket && user) {
+      const handleNotification = (data) => {
+        // Filter notifications for current user
+        if (data.userId === user._id) {
+          setNotifications((prev) => [data.notification, ...prev]);
+          setUnreadCount((prev) => prev + 1);
+        }
+      };
 
-    return () => {
-      if (socket) {
-        socket.off('notification');
-      }
-    };
-  }, []);
+      socket.on('notification', handleNotification);
+
+      return () => {
+        socket.off('notification', handleNotification);
+      };
+    }
+  }, [user]);
 
   return {
     notifications,

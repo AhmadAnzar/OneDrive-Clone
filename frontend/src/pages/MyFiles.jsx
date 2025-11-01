@@ -1,36 +1,49 @@
-import { useEffect, useState, useRef } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useParams, useOutletContext } from 'react-router-dom';
 import useFileStore from '../store/fileStore';
+import { useActivity } from '../hooks/useActivity';
 import FileList from '../components/FileList';
 import FileUpload from '../components/FileUpload';
 import CommandBar from '../components/CommandBar';
-import CreateFolderModal from '../components/CreateFolderModal';
+import UploadProgressBar from '../components/UploadProgressBar';
+import ActivityPanel from '../components/ActivityPanel';
+import useFileSync from '../hooks/useFileSync';
 import { toast } from 'react-toastify';
 
 function MyFiles() {
   const { folderId } = useParams();
-  const { fetchFiles, files, loading } = useFileStore();
-  const [showCreateFolder, setShowCreateFolder] = useState(false);
-  const fileInputRef = useRef(null);
+  const { fileInputRef, folderInputRef } = useOutletContext();
+  const { fetchFiles, files, loading, setCurrentFolder } = useFileStore();
+  const { activities, loading: activityLoading, fetchActivities } = useActivity();
+  const [showActivityPanel, setShowActivityPanel] = useState(false);
+
+  // Enable real-time file synchronization
+  useFileSync();
 
   useEffect(() => {
     fetchFiles({ parent: folderId || null });
-  }, [folderId]);
+
+    // Clear current folder when returning to root
+    if (!folderId) {
+      setCurrentFolder(null);
+    }
+  }, [folderId, fetchFiles, setCurrentFolder]);
 
   const handleUploadComplete = () => {
     fetchFiles({ parent: folderId || null });
     toast.success('File uploaded successfully!');
   };
 
-  const handleUploadClick = () => {
-    fileInputRef.current?.click();
+  const handleActivityClick = () => {
+    setShowActivityPanel(true);
+    // Always fetch latest activities when panel opens
+    fetchActivities();
   };
 
   return (
     <div className="flex flex-col h-full">
       <CommandBar
-        onCreateFolder={() => setShowCreateFolder(true)}
-        onUpload={handleUploadClick}
+        onActivityClick={handleActivityClick}
         showBreadcrumb={true}
       />
 
@@ -38,6 +51,13 @@ function MyFiles() {
         ref={fileInputRef}
         onUploadComplete={handleUploadComplete}
         parent={folderId}
+      />
+
+      <FileUpload
+        ref={folderInputRef}
+        onUploadComplete={handleUploadComplete}
+        parent={folderId}
+        isFolder={true}
       />
 
       <div className="flex-1 overflow-y-auto px-6 py-6">
@@ -50,16 +70,15 @@ function MyFiles() {
         )}
       </div>
 
-      {showCreateFolder && (
-        <CreateFolderModal
-          parent={folderId}
-          onClose={() => setShowCreateFolder(false)}
-          onSuccess={() => {
-            setShowCreateFolder(false);
-            fetchFiles({ parent: folderId || null });
-          }}
-        />
-      )}
+      <UploadProgressBar />
+
+      {/* Activity Panel */}
+      <ActivityPanel
+        isOpen={showActivityPanel}
+        onClose={() => setShowActivityPanel(false)}
+        activities={activities}
+        loading={activityLoading}
+      />
     </div>
   );
 }

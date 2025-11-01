@@ -4,7 +4,7 @@ import { Upload } from 'lucide-react';
 import useFileStore from '../store/fileStore';
 import { toast } from 'react-toastify';
 
-const FileUpload = forwardRef(({ onUploadComplete, parent = null }, ref) => {
+const FileUpload = forwardRef(({ onUploadComplete, parent = null, isFolder = false }, ref) => {
   const { uploadFile } = useFileStore();
 
   const onDrop = useCallback(
@@ -28,13 +28,16 @@ const FileUpload = forwardRef(({ onUploadComplete, parent = null }, ref) => {
     noKeyboard: true,
   });
 
+  const inputProps = getInputProps();
+
   return (
     <>
       <input
-        {...getInputProps()}
+        {...inputProps}
         ref={ref}
         style={{ display: 'none' }}
         multiple
+        {...(isFolder && { webkitdirectory: '', directory: '' })}
       />
 
       {isDragActive && (

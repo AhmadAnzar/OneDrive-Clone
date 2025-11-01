@@ -2,10 +2,14 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Folder, File, MoreVertical, Download, Trash2,
-  Star, FileText, Image, Video, Music, Archive, Code
+  Star, FileText, Image, Video, Music, Archive, Code, History, Share2, MessageSquare
 } from 'lucide-react';
 import { formatBytes, formatRelativeTime } from '../utils/helpers';
 import useFileStore from '../store/fileStore';
+import SyncStatusIndicator from './SyncStatusIndicator';
+import VersionHistoryModal from './VersionHistoryModal';
+import ShareFileModal from './ShareFileModal';
+import FileDetailModal from './FileDetailModal';
 import { toast } from 'react-toastify';
 
 // File type icon mapping
@@ -23,12 +27,18 @@ const getFileIcon = (mimeType) => {
 };
 
 // Grid view card component
-function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, activeMenu, setActiveMenu }) {
+function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver, syncStatus }) {
   const FileIcon = file.type === 'folder' ? Folder : getFileIcon(file.mimeType);
 
   return (
     <div
-      className="bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-onedrive-blue dark:hover:border-onedrive-blue hover:shadow-lg transition-all duration-200 cursor-pointer group relative"
+      draggable
+      onDragStart={(e) => onDragStart(e, file)}
+      onDragOver={file.type === 'folder' ? onDragOver : undefined}
+      onDrop={file.type === 'folder' ? (e) => onDrop(e, file) : undefined}
+      className={`bg-white dark:bg-gray-900 rounded-lg border border-gray-200 dark:border-gray-700 hover:border-onedrive-blue dark:hover:border-onedrive-blue hover:shadow-md transition-all duration-150 cursor-pointer group relative ${
+        isDraggedOver ? 'border-onedrive-blue bg-blue-50 dark:bg-blue-900/20' : ''
+      }`}
     >
       <div
         onClick={() => onFileClick(file)}
@@ -47,9 +57,12 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
                 : 'text-gray-600 dark:text-gray-400'
             }`} />
           </div>
-          {file.isStarred && (
-            <Star className="h-5 w-5 text-yellow-500 fill-current" />
-          )}
+          <div className="flex items-center space-x-1">
+            <SyncStatusIndicator status={syncStatus} size="sm" />
+            {file.isStarred && (
+              <Star className="h-5 w-5 text-yellow-500 fill-current" />
+            )}
+          </div>
         </div>
 
         {/* File name */}
@@ -58,9 +71,16 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
         </h3>
 
         {/* File info */}
-        <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
-          <span>{formatRelativeTime(file.createdAt)}</span>
-          {file.type === 'file' && <span>{formatBytes(file.size)}</span>}
+        <div className="space-y-1">
+          <div className="flex items-center justify-between text-xs text-gray-500 dark:text-gray-400">
+            <span>{formatRelativeTime(file.createdAt)}</span>
+            {file.type === 'file' && <span>{formatBytes(file.size)}</span>}
+          </div>
+          {file.owner && (
+            <div className="text-xs text-gray-400 dark:text-gray-500 truncate" title={`Owner: ${file.owner.name || file.owner.email}`}>
+              {file.owner.name || file.owner.email}
+            </div>
+          )}
         </div>
       </div>
 
@@ -79,14 +99,37 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
       {activeMenu === file._id && (
         <div className="absolute right-2 top-10 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-10">
           {file.type === 'file' && (
-            <button
-              onClick={() => handleDownload(file)}
-              className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-            >
-              <Download className="h-4 w-4 mr-3" />
-              Download
-            </button>
+            <>
+              <button
+                onClick={() => handleDownload(file)}
+                className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                <Download className="h-4 w-4 mr-3" />
+                Download
+              </button>
+              <button
+                onClick={() => handleVersionHistory(file)}
+                className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                <History className="h-4 w-4 mr-3" />
+                Version History
+              </button>
+            </>
           )}
+          <button
+            onClick={() => handleViewDetails(file)}
+            className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+          >
+            <MessageSquare className="h-4 w-4 mr-3" />
+            Details & Comments
+          </button>
+          <button
+            onClick={() => handleShare(file)}
+            className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+          >
+            <Share2 className="h-4 w-4 mr-3" />
+            Share
+          </button>
           <button
             onClick={() => handleToggleStar(file._id)}
             className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -108,12 +151,18 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
 }
 
 // List view row component
-function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, activeMenu, setActiveMenu }) {
+function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver, syncStatus }) {
   const FileIcon = file.type === 'folder' ? Folder : getFileIcon(file.mimeType);
 
   return (
     <div
-      className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer group"
+      draggable
+      onDragStart={(e) => onDragStart(e, file)}
+      onDragOver={file.type === 'folder' ? onDragOver : undefined}
+      onDrop={file.type === 'folder' ? (e) => onDrop(e, file) : undefined}
+      className={`bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors cursor-pointer group ${
+        isDraggedOver ? 'bg-blue-50 dark:bg-blue-900/20' : ''
+      }`}
     >
       <div
         onClick={() => onFileClick(file)}
@@ -133,6 +182,11 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
           <p className="text-sm font-medium text-gray-900 dark:text-white truncate" title={file.name}>
             {file.name}
           </p>
+          {file.owner && (
+            <p className="text-xs text-gray-400 dark:text-gray-500 truncate mt-0.5" title={`Owner: ${file.owner.name || file.owner.email}`}>
+              {file.owner.name || file.owner.email}
+            </p>
+          )}
         </div>
 
         {/* Modified */}
@@ -149,8 +203,13 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
           </p>
         </div>
 
+        {/* Sync status */}
+        <div className="w-6 mr-2">
+          <SyncStatusIndicator status={syncStatus} size="sm" />
+        </div>
+
         {/* Star */}
-        <div className="w-8 mr-2">
+        <div className="w-6 mr-2">
           {file.isStarred && (
             <Star className="h-4 w-4 text-yellow-500 fill-current" />
           )}
@@ -172,14 +231,37 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
           {activeMenu === file._id && (
             <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-10">
               {file.type === 'file' && (
-                <button
-                  onClick={() => handleDownload(file)}
-                  className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
-                >
-                  <Download className="h-4 w-4 mr-3" />
-                  Download
-                </button>
+                <>
+                  <button
+                    onClick={() => handleDownload(file)}
+                    className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  >
+                    <Download className="h-4 w-4 mr-3" />
+                    Download
+                  </button>
+                  <button
+                    onClick={() => handleVersionHistory(file)}
+                    className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+                  >
+                    <History className="h-4 w-4 mr-3" />
+                    Version History
+                  </button>
+                </>
               )}
+              <button
+                onClick={() => handleViewDetails(file)}
+                className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                <MessageSquare className="h-4 w-4 mr-3" />
+                Details & Comments
+              </button>
+              <button
+                onClick={() => handleShare(file)}
+                className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
+              >
+                <Share2 className="h-4 w-4 mr-3" />
+                Share
+              </button>
               <button
                 onClick={() => handleToggleStar(file._id)}
                 className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
@@ -204,11 +286,49 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
 
 function FileList({ files }) {
   const navigate = useNavigate();
-  const { downloadFile, deleteFile, toggleStar, viewMode } = useFileStore();
+  const { downloadFile, deleteFile, toggleStar, viewMode, setCurrentFolder, moveFile, syncStatus, fetchFiles, sortBy, sortOrder } = useFileStore();
   const [activeMenu, setActiveMenu] = useState(null);
+  const [draggedFile, setDraggedFile] = useState(null);
+  const [draggedOverFolder, setDraggedOverFolder] = useState(null);
+  const [showVersionHistory, setShowVersionHistory] = useState(false);
+  const [showShareModal, setShowShareModal] = useState(false);
+  const [showFileDetail, setShowFileDetail] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+
+  // Sort files based on current sorting preferences
+  const sortedFiles = [...files].sort((a, b) => {
+    // Always put folders first, but sort them among themselves
+    if (a.type === 'folder' && b.type !== 'folder') return -1;
+    if (a.type !== 'folder' && b.type === 'folder') return 1;
+
+    // Apply sorting criteria to both folders and files
+    let comparison = 0;
+
+    switch (sortBy) {
+      case 'name':
+        comparison = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        break;
+      case 'modified':
+        comparison = new Date(b.updatedAt) - new Date(a.updatedAt);
+        break;
+      case 'size':
+        // For folders, size is 0, so we'll sort by name as fallback
+        if (a.type === 'folder' && b.type === 'folder') {
+          comparison = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+        } else {
+          comparison = (a.size || 0) - (b.size || 0);
+        }
+        break;
+      default:
+        comparison = 0;
+    }
+
+    return sortOrder === 'asc' ? comparison : -comparison;
+  });
 
   const handleFileClick = (file) => {
     if (file.type === 'folder') {
+      setCurrentFolder(file);
       navigate(`/dashboard/folder/${file._id}`);
     }
   };
@@ -243,6 +363,78 @@ function FileList({ files }) {
     setActiveMenu(null);
   };
 
+  const handleVersionHistory = (file) => {
+    setSelectedFile(file);
+    setShowVersionHistory(true);
+    setActiveMenu(null);
+  };
+
+  const handleVersionRestored = () => {
+    // Refresh the file list after version is restored
+    fetchFiles();
+  };
+
+  const handleShare = (file) => {
+    setSelectedFile(file);
+    setShowShareModal(true);
+    setActiveMenu(null);
+  };
+
+  const handleShared = () => {
+    // Refresh the file list after sharing
+    fetchFiles();
+  };
+
+  const handleViewDetails = (file) => {
+    setSelectedFile(file);
+    setShowFileDetail(true);
+    setActiveMenu(null);
+  };
+
+  const handleDragStart = (e, file) => {
+    setDraggedFile(file);
+    e.dataTransfer.effectAllowed = 'move';
+  };
+
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'move';
+  };
+
+  const handleDrop = async (e, targetFolder) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    setDraggedOverFolder(null);
+
+    if (!draggedFile || draggedFile._id === targetFolder._id) {
+      return;
+    }
+
+    // Prevent moving a folder into itself
+    if (draggedFile.type === 'folder' && targetFolder._id === draggedFile._id) {
+      toast.error('Cannot move a folder into itself');
+      return;
+    }
+
+    const result = await moveFile(draggedFile._id, targetFolder._id);
+    if (result.success) {
+      toast.success(`Moved "${draggedFile.name}" to "${targetFolder.name}"`);
+    } else {
+      toast.error(result.error);
+    }
+
+    setDraggedFile(null);
+  };
+
+  const handleDragEnter = (folderId) => {
+    setDraggedOverFolder(folderId);
+  };
+
+  const handleDragLeave = () => {
+    setDraggedOverFolder(null);
+  };
+
   if (files.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-64 text-center">
@@ -256,8 +448,12 @@ function FileList({ files }) {
   return (
     <>
       {viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4">
-          {files.map((file) => (
+        <div
+          className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-4"
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+        >
+          {sortedFiles.map((file) => (
             <GridCard
               key={file._id}
               file={file}
@@ -265,8 +461,16 @@ function FileList({ files }) {
               handleDownload={handleDownload}
               handleDelete={handleDelete}
               handleToggleStar={handleToggleStar}
+              handleVersionHistory={handleVersionHistory}
+              handleViewDetails={handleViewDetails}
+              handleShare={handleShare}
               activeMenu={activeMenu}
               setActiveMenu={setActiveMenu}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
+              isDraggedOver={draggedOverFolder === file._id}
+              syncStatus={syncStatus[file._id]}
             />
           ))}
         </div>
@@ -278,11 +482,12 @@ function FileList({ files }) {
             <div className="flex-1 mr-4">Name</div>
             <div className="w-32 mr-4">Modified</div>
             <div className="w-24 mr-4">Size</div>
-            <div className="w-8 mr-2"></div>
+            <div className="w-6 mr-2">Sync</div>
+            <div className="w-6 mr-2"></div>
             <div className="w-8"></div>
           </div>
 
-          {files.map((file) => (
+          {sortedFiles.map((file) => (
             <ListRow
               key={file._id}
               file={file}
@@ -290,11 +495,54 @@ function FileList({ files }) {
               handleDownload={handleDownload}
               handleDelete={handleDelete}
               handleToggleStar={handleToggleStar}
+              handleVersionHistory={handleVersionHistory}
+              handleViewDetails={handleViewDetails}
+              handleShare={handleShare}
               activeMenu={activeMenu}
               setActiveMenu={setActiveMenu}
+              onDragStart={handleDragStart}
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
+              isDraggedOver={draggedOverFolder === file._id}
+              syncStatus={syncStatus[file._id]}
             />
           ))}
         </div>
+      )}
+
+      {/* Version History Modal */}
+      {showVersionHistory && selectedFile && (
+        <VersionHistoryModal
+          file={selectedFile}
+          onClose={() => {
+            setShowVersionHistory(false);
+            setSelectedFile(null);
+          }}
+          onVersionRestored={handleVersionRestored}
+        />
+      )}
+
+      {/* Share File Modal */}
+      {showShareModal && selectedFile && (
+        <ShareFileModal
+          file={selectedFile}
+          onClose={() => {
+            setShowShareModal(false);
+            setSelectedFile(null);
+          }}
+          onShared={handleShared}
+        />
+      )}
+
+      {/* File Detail Modal with Comments */}
+      {showFileDetail && selectedFile && (
+        <FileDetailModal
+          file={selectedFile}
+          onClose={() => {
+            setShowFileDetail(false);
+            setSelectedFile(null);
+          }}
+        />
       )}
     </>
   );

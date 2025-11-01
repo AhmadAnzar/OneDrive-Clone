@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import cors from 'cors';
 import connectDB from './src/config/database.js';
 import { errorHandler } from './src/middleware/errorHandler.js';
+import { initTrashCleanupScheduler } from './src/services/trashScheduler.js';
 
 // Load env vars
 dotenv.config();
@@ -21,6 +22,9 @@ import activityRoutes from './src/routes/activityRoutes.js';
 
 // Connect to database
 connectDB();
+
+// Initialize trash cleanup scheduler
+initTrashCleanupScheduler();
 
 // Initialize express app
 const app = express();

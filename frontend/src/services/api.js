@@ -43,6 +43,7 @@ export const authAPI = {
   logout: () => api.post('/auth/logout'),
   getMe: () => api.get('/auth/me'),
   updateProfile: (data) => api.put('/auth/profile', data),
+  searchUsers: (query) => api.get('/auth/search-users', { params: { query } }),
 };
 
 // File API
@@ -59,7 +60,11 @@ export const fileAPI = {
   moveFile: (id, data) => api.put(`/files/${id}/move`, data),
   toggleStar: (id) => api.put(`/files/${id}/star`),
   deleteFile: (id) => api.delete(`/files/${id}`),
-  downloadFile: (id) => api.get(`/files/${id}/download`, { responseType: 'blob' }),
+  downloadFile: (id, onProgress) => api.get(`/files/${id}/download`, {
+    responseType: 'blob',
+    onDownloadProgress: onProgress,
+  }),
+  getBreadcrumbs: (id) => api.get(`/files/${id}/breadcrumbs`),
 };
 
 // Trash API

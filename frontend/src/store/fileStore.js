@@ -8,8 +8,10 @@ const useFileStore = create((set, get) => ({
   loading: false,
   error: null,
   uploadProgress: {},
+  downloadProgress: {},
+  syncStatus: {}, // { [fileId]: 'synced' | 'syncing' | 'failed' | 'conflict' }
   viewMode: 'grid', // 'grid' or 'list'
-  sortBy: 'name', // 'name', 'date', 'size', 'type'
+  sortBy: 'name', // 'name', 'modified', 'size'
   sortOrder: 'asc', // 'asc' or 'desc'
 
   fetchFiles: async (params = {}) => {
@@ -124,8 +126,16 @@ const useFileStore = create((set, get) => ({
   },
 
   downloadFile: async (id, name) => {
+    const downloadId = id + Date.now();
+
     try {
-      const response = await fileAPI.downloadFile(id);
+      const response = await fileAPI.downloadFile(id, (progressEvent) => {
+        const progress = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+        set((state) => ({
+          downloadProgress: { ...state.downloadProgress, [downloadId]: { name, progress } },
+        }));
+      });
+
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
@@ -134,8 +144,28 @@ const useFileStore = create((set, get) => ({
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
+
+      // Mark as complete
+      set((state) => ({
+        downloadProgress: { ...state.downloadProgress, [downloadId]: { name, progress: 100 } },
+      }));
+
+      // Clear progress after 2 seconds
+      setTimeout(() => {
+        set((state) => {
+          const newProgress = { ...state.downloadProgress };
+          delete newProgress[downloadId];
+          return { downloadProgress: newProgress };
+        });
+      }, 2000);
+
       return { success: true };
     } catch (error) {
+      set((state) => {
+        const newProgress = { ...state.downloadProgress };
+        delete newProgress[downloadId];
+        return { downloadProgress: newProgress };
+      });
       return { success: false, error: error.response?.data?.message || 'Failed to download' };
     }
   },
@@ -160,6 +190,44 @@ const useFileStore = create((set, get) => ({
   setSortBy: (sortBy) => set({ sortBy }),
 
   setSortOrder: (sortOrder) => set({ sortOrder }),
+
+  // Real-time sync handlers
+  addFile: (file) => set((state) => ({
+    files: [file, ...state.files],
+    syncStatus: { ...state.syncStatus, [file._id]: 'synced' }
+  })),
+
+  updateFile: (fileId, updates) => set((state) => ({
+    files: state.files.map((file) =>
+      file._id === fileId ? { ...file, ...updates } : file
+    ),
+    syncStatus: { ...state.syncStatus, [fileId]: 'synced' }
+  })),
+
+  removeFile: (fileId) => set((state) => ({
+    files: state.files.filter((file) => file._id !== fileId),
+    syncStatus: { ...state.syncStatus, [fileId]: undefined }
+  })),
+
+  setSyncStatus: (fileId, status) => set((state) => ({
+    syncStatus: { ...state.syncStatus, [fileId]: status }
+  })),
+
+  setSyncing: (fileId) => set((state) => ({
+    syncStatus: { ...state.syncStatus, [fileId]: 'syncing' }
+  })),
+
+  setSynced: (fileId) => set((state) => ({
+    syncStatus: { ...state.syncStatus, [fileId]: 'synced' }
+  })),
+
+  setSyncFailed: (fileId) => set((state) => ({
+    syncStatus: { ...state.syncStatus, [fileId]: 'failed' }
+  })),
+
+  setSyncConflict: (fileId) => set((state) => ({
+    syncStatus: { ...state.syncStatus, [fileId]: 'conflict' }
+  })),
 }));
 
 export default useFileStore;

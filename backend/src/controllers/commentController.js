@@ -102,10 +102,13 @@ export const addComment = async (req, res) => {
       .populate('user', 'name email avatar')
       .populate('mentions', 'name email');
 
+    // Get Socket.IO instance for real-time notifications
+    const io = req.app.get('io');
+
     // Create notifications
     // Notify file owner if commenter is not the owner
     if (!isOwner) {
-      await Notification.create({
+      const notification = await Notification.create({
         recipient: file.owner._id,
         sender: req.user._id,
         type: 'comment_added',
@@ -113,19 +116,39 @@ export const addComment = async (req, res) => {
         comment: comment._id,
         message: `${req.user.name} commented on "${file.name}"`
       });
+
+      // Emit real-time notification
+      const populatedNotif = await Notification.findById(notification._id)
+        .populate('sender', 'name email avatar')
+        .populate('file', 'name type');
+
+      io.emit('notification', {
+        userId: file.owner._id.toString(),
+        notification: populatedNotif
+      });
     }
 
     // Notify parent comment author if it's a reply
     if (parentComment) {
       const parent = await Comment.findById(parentComment);
       if (parent && parent.user.toString() !== req.user._id.toString()) {
-        await Notification.create({
+        const notification = await Notification.create({
           recipient: parent.user,
           sender: req.user._id,
           type: 'comment_reply',
           file: file._id,
           comment: comment._id,
           message: `${req.user.name} replied to your comment on "${file.name}"`
+        });
+
+        // Emit real-time notification
+        const populatedNotif = await Notification.findById(notification._id)
+          .populate('sender', 'name email avatar')
+          .populate('file', 'name type');
+
+        io.emit('notification', {
+          userId: parent.user.toString(),
+          notification: populatedNotif
         });
       }
     }
@@ -134,13 +157,23 @@ export const addComment = async (req, res) => {
     if (mentions && mentions.length > 0) {
       for (const userId of mentions) {
         if (userId !== req.user._id.toString()) {
-          await Notification.create({
+          const notification = await Notification.create({
             recipient: userId,
             sender: req.user._id,
             type: 'mention',
             file: file._id,
             comment: comment._id,
             message: `${req.user.name} mentioned you in a comment on "${file.name}"`
+          });
+
+          // Emit real-time notification
+          const populatedNotif = await Notification.findById(notification._id)
+            .populate('sender', 'name email avatar')
+            .populate('file', 'name type');
+
+          io.emit('notification', {
+            userId: userId.toString(),
+            notification: populatedNotif
           });
         }
       }

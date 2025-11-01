@@ -43,8 +43,9 @@ function Profile() {
   };
 
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="h-full overflow-y-auto bg-gray-50 dark:bg-gray-950">
+      <div className="max-w-4xl mx-auto p-6 space-y-6">
+        <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">My Profile</h1>
         {!isEditing && (
           <button
@@ -167,6 +168,7 @@ function Profile() {
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

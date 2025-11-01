@@ -21,7 +21,12 @@
       "Bash(npm --prefix /home/harsha/Documents/hackproj/frontend run dev)",
       "Bash(node createTestUser.js:*)",
       "Bash(curl:*)",
-      "Bash(pkill:*)"
+      "Bash(pkill:*)",
+      "Bash([ -d \"node_modules\" ])",
+      "Bash(find:*)",
+      "mcp__ide__getDiagnostics",
+      "Bash(ls:*)",
+      "Bash(node createTestActivities.js:*)"
     ],
     "deny": [],
     "ask": []
