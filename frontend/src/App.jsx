@@ -11,6 +11,9 @@ import SharedWithMe from './pages/SharedWithMe';
 import Recent from './pages/Recent';
 import Starred from './pages/Starred';
 import Trash from './pages/Trash';
+import Profile from './pages/Profile';
+import Settings from './pages/Settings';
+import Storage from './pages/Storage';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -72,6 +75,9 @@ function App() {
             <Route path="recent" element={<Recent />} />
             <Route path="starred" element={<Starred />} />
             <Route path="trash" element={<Trash />} />
+            <Route path="profile" element={<Profile />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="storage" element={<Storage />} />
           </Route>
 
           {/* Default redirect */}

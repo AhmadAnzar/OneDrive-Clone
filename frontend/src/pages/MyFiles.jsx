@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useParams } from 'react-router-dom';
 import useFileStore from '../store/fileStore';
 import FileList from '../components/FileList';
 import FileUpload from '../components/FileUpload';
-import Toolbar from '../components/Toolbar';
+import CommandBar from '../components/CommandBar';
 import CreateFolderModal from '../components/CreateFolderModal';
 import { toast } from 'react-toastify';
 
@@ -11,6 +11,7 @@ function MyFiles() {
   const { folderId } = useParams();
   const { fetchFiles, files, loading } = useFileStore();
   const [showCreateFolder, setShowCreateFolder] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     fetchFiles({ parent: folderId || null });
@@ -21,32 +22,33 @@ function MyFiles() {
     toast.success('File uploaded successfully!');
   };
 
+  const handleUploadClick = () => {
+    fileInputRef.current?.click();
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-          {folderId ? 'Folder' : 'My Files'}
-        </h1>
-        <div className="flex items-center space-x-3">
-          <button
-            onClick={() => setShowCreateFolder(true)}
-            className="btn-secondary"
-          >
-            New Folder
-          </button>
-          <FileUpload onUploadComplete={handleUploadComplete} parent={folderId} />
-        </div>
+    <div className="flex flex-col h-full">
+      <CommandBar
+        onCreateFolder={() => setShowCreateFolder(true)}
+        onUpload={handleUploadClick}
+        showBreadcrumb={true}
+      />
+
+      <FileUpload
+        ref={fileInputRef}
+        onUploadComplete={handleUploadComplete}
+        parent={folderId}
+      />
+
+      <div className="flex-1 overflow-y-auto px-6 py-6">
+        {loading ? (
+          <div className="flex justify-center items-center h-64">
+            <div className="spinner"></div>
+          </div>
+        ) : (
+          <FileList files={files} />
+        )}
       </div>
-
-      <Toolbar />
-
-      {loading ? (
-        <div className="flex justify-center items-center h-64">
-          <div className="spinner"></div>
-        </div>
-      ) : (
-        <FileList files={files} />
-      )}
 
       {showCreateFolder && (
         <CreateFolderModal

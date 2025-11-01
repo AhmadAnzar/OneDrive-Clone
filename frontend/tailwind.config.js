@@ -9,16 +9,21 @@ export default {
     extend: {
       colors: {
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
+          50: '#e6f4ff',
+          100: '#b3deff',
+          200: '#80c9ff',
+          300: '#4db3ff',
+          400: '#1a9dff',
+          500: '#0078d4',
+          600: '#0063b1',
+          700: '#004e8c',
+          800: '#003a66',
+          900: '#002641',
+        },
+        onedrive: {
+          blue: '#0078D4',
+          lightBlue: '#50E6FF',
+          darkBlue: '#003D7A',
         },
       },
       animation: {

@@ -1,10 +1,10 @@
-import { useCallback } from 'react';
+import { useCallback, forwardRef } from 'react';
 import { useDropzone } from 'react-dropzone';
 import { Upload } from 'lucide-react';
 import useFileStore from '../store/fileStore';
 import { toast } from 'react-toastify';
 
-function FileUpload({ onUploadComplete, parent = null }) {
+const FileUpload = forwardRef(({ onUploadComplete, parent = null }, ref) => {
   const { uploadFile } = useFileStore();
 
   const onDrop = useCallback(
@@ -22,7 +22,7 @@ function FileUpload({ onUploadComplete, parent = null }) {
     [parent, uploadFile, onUploadComplete]
   );
 
-  const { getRootProps, getInputProps, isDragActive, open } = useDropzone({
+  const { getInputProps, isDragActive } = useDropzone({
     onDrop,
     noClick: true,
     noKeyboard: true,
@@ -30,24 +30,25 @@ function FileUpload({ onUploadComplete, parent = null }) {
 
   return (
     <>
-      <button onClick={open} className="btn-primary flex items-center">
-        <Upload className="h-4 w-4 mr-2" />
-        Upload
-      </button>
+      <input
+        {...getInputProps()}
+        ref={ref}
+        style={{ display: 'none' }}
+        multiple
+      />
 
-      <div {...getRootProps()}>
-        <input {...getInputProps()} />
-        {isDragActive && (
-          <div className="fixed inset-0 bg-primary-500 bg-opacity-90 flex items-center justify-center z-50">
-            <div className="text-white text-center">
-              <Upload className="h-16 w-16 mx-auto mb-4" />
-              <p className="text-2xl font-semibold">Drop files here to upload</p>
-            </div>
+      {isDragActive && (
+        <div className="fixed inset-0 bg-onedrive-blue bg-opacity-90 flex items-center justify-center z-50">
+          <div className="text-white text-center">
+            <Upload className="h-16 w-16 mx-auto mb-4" />
+            <p className="text-2xl font-semibold">Drop files here to upload</p>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
-}
+});
+
+FileUpload.displayName = 'FileUpload';
 
 export default FileUpload;
