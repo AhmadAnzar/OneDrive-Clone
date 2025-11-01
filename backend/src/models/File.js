@@ -12,7 +12,10 @@ const fileSchema = new mongoose.Schema({
   },
   path: {
     type: String,
-    required: true
+    required: function() {
+      return this.type === 'file';
+    },
+    default: ''
   },
   size: {
     type: Number,

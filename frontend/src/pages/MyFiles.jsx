@@ -13,11 +13,11 @@ function MyFiles() {
   const [showCreateFolder, setShowCreateFolder] = useState(false);
 
   useEffect(() => {
-    fetchFiles({ parent: folderId || 'root' });
+    fetchFiles({ parent: folderId || null });
   }, [folderId]);
 
   const handleUploadComplete = () => {
-    fetchFiles({ parent: folderId || 'root' });
+    fetchFiles({ parent: folderId || null });
     toast.success('File uploaded successfully!');
   };
 
@@ -54,7 +54,7 @@ function MyFiles() {
           onClose={() => setShowCreateFolder(false)}
           onSuccess={() => {
             setShowCreateFolder(false);
-            fetchFiles({ parent: folderId || 'root' });
+            fetchFiles({ parent: folderId || null });
           }}
         />
       )}

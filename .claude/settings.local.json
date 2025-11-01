@@ -10,7 +10,18 @@
       "Bash(sudo apt-get install:*)",
       "Bash(docker:*)",
       "Bash(chmod:*)",
-      "Bash(/home/harsha/Documents/hackproj/check-setup.sh)"
+      "Bash(/home/harsha/Documents/hackproj/check-setup.sh)",
+      "Bash(test:*)",
+      "Bash(.env)",
+      "Bash(cat:*)",
+      "Bash(npm run dev:*)",
+      "Bash(lsof:*)",
+      "Bash(kill:*)",
+      "Bash(xargs:*)",
+      "Bash(npm --prefix /home/harsha/Documents/hackproj/frontend run dev)",
+      "Bash(node createTestUser.js:*)",
+      "Bash(curl:*)",
+      "Bash(pkill:*)"
     ],
     "deny": [],
     "ask": []

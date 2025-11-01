@@ -108,9 +108,9 @@ function Login() {
         </form>
 
         <div className="text-center text-sm text-gray-600 dark:text-gray-400">
-          <p>Demo credentials:</p>
-          <p className="font-mono mt-1">Email: demo@example.com</p>
-          <p className="font-mono">Password: demo123</p>
+          <p>Test credentials:</p>
+          <p className="font-mono mt-1">Email: test@example.com</p>
+          <p className="font-mono">Password: test123</p>
         </div>
       </div>
     </div>

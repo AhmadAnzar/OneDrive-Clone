@@ -56,18 +56,18 @@ function FileList({ files }) {
           key={file._id}
           className="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 p-4 hover:shadow-lg transition-shadow cursor-pointer group"
         >
-          <div className="flex items-start justify-between mb-3">
+          <div className="flex items-start justify-between mb-3 gap-2">
             <div
-              className="flex items-center space-x-3 flex-1"
+              className="flex items-center space-x-3 flex-1 min-w-0 overflow-hidden"
               onClick={() => handleFileClick(file)}
             >
               {file.type === 'folder' ? (
-                <Folder className="h-10 w-10 text-primary-500" />
+                <Folder className="h-10 w-10 flex-shrink-0 text-primary-500" />
               ) : (
-                <File className="h-10 w-10 text-gray-500" />
+                <File className="h-10 w-10 flex-shrink-0 text-gray-500" />
               )}
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
+              <div className="flex-1 min-w-0 overflow-hidden">
+                <p className="text-sm font-medium text-gray-900 dark:text-white truncate" title={file.name}>
                   {file.name}
                 </p>
                 <p className="text-xs text-gray-500 dark:text-gray-400">
@@ -76,13 +76,13 @@ function FileList({ files }) {
               </div>
             </div>
 
-            <div className="relative">
+            <div className="relative flex-shrink-0">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   setActiveMenu(activeMenu === file._id ? null : file._id);
                 }}
-                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                className="p-1 rounded hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
               >
                 <MoreVertical className="h-5 w-5 text-gray-500" />
               </button>
