@@ -17,7 +17,13 @@ const useFileStore = create((set, get) => ({
   fetchFiles: async (params = {}) => {
     set({ loading: true, error: null });
     try {
-      const response = await fileAPI.getFiles(params);
+      // Normalize parent parameter - convert null/undefined to 'null' string for query params
+      const normalizedParams = { ...params };
+      if (normalizedParams.parent === null || normalizedParams.parent === undefined) {
+        normalizedParams.parent = 'null';
+      }
+
+      const response = await fileAPI.getFiles(normalizedParams);
       set({ files: response.data, loading: false });
     } catch (error) {
       set({ error: error.response?.data?.message || 'Failed to fetch files', loading: false });
@@ -92,23 +98,27 @@ const useFileStore = create((set, get) => ({
   moveFile: async (id, parent) => {
     try {
       const response = await fileAPI.moveFile(id, { parent });
-      
+
       set((state) => {
+        // Normalize current folder ID (handle null/undefined)
+        const currentParentId = state.currentFolder?._id || null;
+        const newParentId = parent || null;
+
         // If moving to a different folder, remove from current view
-        if (parent !== state.currentFolder?._id) {
+        if (currentParentId !== newParentId) {
           return {
             files: state.files.filter((file) => file._id !== id),
           };
         }
-        
+
         // If moving within the same folder, just update the parent
         return {
-          files: state.files.map((file) => 
+          files: state.files.map((file) =>
             file._id === id ? { ...file, parent } : file
           ),
         };
       });
-      
+
       return { success: true };
     } catch (error) {
       return { success: false, error: error.response?.data?.message || 'Failed to move' };

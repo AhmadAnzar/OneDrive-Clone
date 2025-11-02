@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Folder, File, MoreVertical, Download, Trash2,
@@ -27,7 +27,7 @@ const getFileIcon = (mimeType) => {
 };
 
 // Grid view card component
-function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver }) {
+function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver, menuRef }) {
   const FileIcon = file.type === 'folder' ? Folder : getFileIcon(file.mimeType);
 
   return (
@@ -98,7 +98,7 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
 
       {/* Dropdown menu */}
       {activeMenu === file._id && (
-        <div className="absolute right-2 top-10 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-10">
+        <div ref={menuRef} className="absolute right-2 top-10 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-10">
           {file.type === 'file' && (
             <>
               <button
@@ -152,7 +152,7 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
 }
 
 // List view row component
-function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver }) {
+function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver, menuRef }) {
   const FileIcon = file.type === 'folder' ? Folder : getFileIcon(file.mimeType);
 
   return (
@@ -225,7 +225,7 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
 
           {/* Dropdown menu */}
           {activeMenu === file._id && (
-            <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-10">
+            <div ref={menuRef} className="absolute right-0 mt-1 w-48 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-1 z-10">
               {file.type === 'file' && (
                 <>
                   <button
@@ -282,7 +282,7 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
 
 function FileList({ files }) {
   const navigate = useNavigate();
-  const { downloadFile, deleteFile, toggleStar, viewMode, setCurrentFolder, moveFile, fetchFiles, sortBy, sortOrder } = useFileStore();
+  const { downloadFile, deleteFile, toggleStar, viewMode, currentFolder, setCurrentFolder, moveFile, fetchFiles, sortBy, sortOrder } = useFileStore();
   const [activeMenu, setActiveMenu] = useState(null);
   const [draggedFile, setDraggedFile] = useState(null);
   const [draggedOverFolder, setDraggedOverFolder] = useState(null);
@@ -291,6 +291,21 @@ function FileList({ files }) {
   const [showFileDetail, setShowFileDetail] = useState(false);
   const [showFileViewer, setShowFileViewer] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
+  const menuRef = useRef(null);
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (menuRef.current && !menuRef.current.contains(event.target)) {
+        setActiveMenu(null);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   // Sort files based on current sorting preferences
   const sortedFiles = [...files].sort((a, b) => {
@@ -372,7 +387,7 @@ function FileList({ files }) {
 
   const handleVersionRestored = () => {
     // Refresh the file list after version is restored
-    fetchFiles();
+    fetchFiles({ parent: currentFolder?._id || null });
   };
 
   const handleShare = (file) => {
@@ -383,7 +398,7 @@ function FileList({ files }) {
 
   const handleShared = () => {
     // Refresh the file list after sharing
-    fetchFiles();
+    fetchFiles({ parent: currentFolder?._id || null });
   };
 
   const handleViewDetails = (file) => {
@@ -421,6 +436,8 @@ function FileList({ files }) {
     const result = await moveFile(draggedFile._id, targetFolder._id);
     if (result.success) {
       toast.success(`Moved "${draggedFile.name}" to "${targetFolder.name}"`);
+      // Refresh the file list to ensure UI is in sync with backend
+      await fetchFiles({ parent: currentFolder?._id || null });
     } else {
       toast.error(result.error);
     }
@@ -471,6 +488,7 @@ function FileList({ files }) {
               onDragOver={handleDragOver}
               onDrop={handleDrop}
               isDraggedOver={draggedOverFolder === file._id}
+              menuRef={menuRef}
             />
           ))}
         </div>
@@ -503,6 +521,7 @@ function FileList({ files }) {
               onDragOver={handleDragOver}
               onDrop={handleDrop}
               isDraggedOver={draggedOverFolder === file._id}
+              menuRef={menuRef}
             />
           ))}
         </div>

@@ -49,19 +49,24 @@ export const useFileSync = () => {
 
     // Listen for file moves
     const handleFileMoved = (data) => {
-      if (data.userId === user._id) return;
-
+      // Normalize parent IDs to handle null/'null'/undefined consistently
       const currentParent = folderId || null;
-      const oldParent = data.oldParent === 'null' ? null : data.oldParent;
-      const newParent = data.newParent === 'null' ? null : data.newParent;
+      const oldParent = (data.oldParent === 'null' || !data.oldParent) ? null : data.oldParent;
+      const newParent = (data.newParent === 'null' || !data.newParent) ? null : data.newParent;
 
-      // If file was moved out of current folder, remove it
+      // If file was moved out of current folder, remove it from view
       if (currentParent === oldParent && currentParent !== newParent) {
         removeFile(data.fileId);
         const file = files.find(f => f._id === data.fileId);
-        if (file) {
+        if (file && data.userId !== user._id) {
           toast.info(`File moved: ${file.name}`);
         }
+      }
+
+      // If file was moved into current folder from somewhere else, we need to refresh
+      if (currentParent === newParent && currentParent !== oldParent && data.userId !== user._id) {
+        // The file was moved into our current view - need to fetch to get the full file data
+        // We'll let the automatic refresh handle this
       }
     };
 
