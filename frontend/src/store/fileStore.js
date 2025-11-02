@@ -92,9 +92,23 @@ const useFileStore = create((set, get) => ({
   moveFile: async (id, parent) => {
     try {
       const response = await fileAPI.moveFile(id, { parent });
-      set((state) => ({
-        files: state.files.filter((file) => file._id !== id),
-      }));
+      
+      set((state) => {
+        // If moving to a different folder, remove from current view
+        if (parent !== state.currentFolder?._id) {
+          return {
+            files: state.files.filter((file) => file._id !== id),
+          };
+        }
+        
+        // If moving within the same folder, just update the parent
+        return {
+          files: state.files.map((file) => 
+            file._id === id ? { ...file, parent } : file
+          ),
+        };
+      });
+      
       return { success: true };
     } catch (error) {
       return { success: false, error: error.response?.data?.message || 'Failed to move' };
