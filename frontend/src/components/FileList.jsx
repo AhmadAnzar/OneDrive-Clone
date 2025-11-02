@@ -9,6 +9,7 @@ import useFileStore from '../store/fileStore';
 import VersionHistoryModal from './VersionHistoryModal';
 import ShareFileModal from './ShareFileModal';
 import FileDetailModal from './FileDetailModal';
+import FileViewer from './FileViewer';
 import { toast } from 'react-toastify';
 
 // File type icon mapping
@@ -43,7 +44,7 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
         onClick={() => onFileClick(file)}
         className="p-4"
       >
-        {/* File icon and star */}
+        {/* File icon */}
         <div className="flex items-start justify-between mb-3">
           <div className={`p-3 rounded-lg ${
             file.type === 'folder'
@@ -56,15 +57,10 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
                 : 'text-gray-600 dark:text-gray-400'
             }`} />
           </div>
-          <div className="flex items-center space-x-1">
-            {file.isStarred && (
-              <Star className="h-5 w-5 text-yellow-500 fill-current" />
-            )}
-          </div>
         </div>
 
         {/* File name */}
-        <h3 className="text-sm font-medium text-gray-900 dark:text-white truncate mb-1" title={file.name}>
+        <h3 className="text-sm font-medium text-gray-900 dark:text-white truncate mb-1 pr-12" title={file.name}>
           {file.name}
         </h3>
 
@@ -82,16 +78,23 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
         </div>
       </div>
 
-      {/* More menu button */}
-      <button
-        onClick={(e) => {
-          e.stopPropagation();
-          setActiveMenu(activeMenu === file._id ? null : file._id);
-        }}
-        className="absolute top-2 right-2 p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 opacity-0 group-hover:opacity-100 transition-opacity"
-      >
-        <MoreVertical className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-      </button>
+      {/* Star and More menu buttons */}
+      <div className="absolute top-2 right-2 flex items-center gap-1">
+        {file.isStarred && (
+          <div className="p-1.5">
+            <Star className="h-4 w-4 text-yellow-500 fill-current" />
+          </div>
+        )}
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            setActiveMenu(activeMenu === file._id ? null : file._id);
+          }}
+          className="p-1.5 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 opacity-0 group-hover:opacity-100 transition-opacity"
+        >
+          <MoreVertical className="h-4 w-4 text-gray-600 dark:text-gray-400" />
+        </button>
+      </div>
 
       {/* Dropdown menu */}
       {activeMenu === file._id && (
@@ -286,6 +289,7 @@ function FileList({ files }) {
   const [showVersionHistory, setShowVersionHistory] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
   const [showFileDetail, setShowFileDetail] = useState(false);
+  const [showFileViewer, setShowFileViewer] = useState(false);
   const [selectedFile, setSelectedFile] = useState(null);
 
   // Sort files based on current sorting preferences
@@ -323,6 +327,10 @@ function FileList({ files }) {
     if (file.type === 'folder') {
       setCurrentFolder(file);
       navigate(`/dashboard/folder/${file._id}`);
+    } else {
+      // Open file in viewer
+      setSelectedFile(file);
+      setShowFileViewer(true);
     }
   };
 
@@ -532,6 +540,20 @@ function FileList({ files }) {
             setShowFileDetail(false);
             setSelectedFile(null);
           }}
+        />
+      )}
+
+      {/* File Viewer Modal */}
+      {showFileViewer && selectedFile && (
+        <FileViewer
+          file={selectedFile}
+          onClose={() => {
+            setShowFileViewer(false);
+            setSelectedFile(null);
+          }}
+          onDownload={handleDownload}
+          allFiles={sortedFiles.filter(f => f.type === 'file')}
+          onNavigate={(newFile) => setSelectedFile(newFile)}
         />
       )}
     </>

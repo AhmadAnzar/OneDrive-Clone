@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import File from '../models/File.js';
 import FileVersion from '../models/FileVersion.js';
 import Activity from '../models/Activity.js';
@@ -401,43 +402,85 @@ export const renameFile = async (req, res) => {
 // @route   PUT /api/files/:id/move
 // @access  Private
 export const moveFile = async (req, res) => {
+  const session = await mongoose.startSession();
+  session.startTransaction();
+
   try {
     const { parent } = req.body;
+    const fileId = req.params.id;
 
+    // Get the file/folder to be moved
     const file = await File.findOne({
-      _id: req.params.id,
+      _id: fileId,
       owner: req.user._id,
       isDeleted: false
-    });
+    }).session(session);
 
     if (!file) {
+      await session.abortTransaction();
+      session.endSession();
       return res.status(404).json({ message: 'File not found' });
     }
 
-    // Verify new parent folder if provided
+    // Prevent moving a folder into itself or its own subfolders
     if (parent && parent !== 'null') {
+      if (fileId === parent) {
+        await session.abortTransaction();
+        session.endSession();
+        return res.status(400).json({ message: 'Cannot move a folder into itself' });
+      }
+
+      // Check if the target parent is a subfolder of the current folder
+      let currentParentId = parent;
+      while (currentParentId) {
+        if (currentParentId.toString() === fileId.toString()) {
+          await session.abortTransaction();
+          session.endSession();
+          return res.status(400).json({ message: 'Cannot move a folder into its own subfolder' });
+        }
+        const parentFolder = await File.findOne({ _id: currentParentId }).session(session);
+        currentParentId = parentFolder?.parent;
+      }
+
+      // Verify new parent folder exists and is a folder
       const parentFolder = await File.findOne({
         _id: parent,
         owner: req.user._id,
         type: 'folder',
         isDeleted: false
-      });
+      }).session(session);
+
       if (!parentFolder) {
+        await session.abortTransaction();
+        session.endSession();
         return res.status(404).json({ message: 'Parent folder not found' });
       }
     }
 
     const oldParent = file.parent;
     file.parent = parent === 'null' ? null : parent;
-    await file.save();
+    await file.save({ session });
+
+    // If moving a folder, update all children's paths
+    if (file.type === 'folder') {
+      await updateFolderChildrenPaths(file._id, session);
+    }
 
     // Log activity
-    await Activity.create({
+    await Activity.create([{
       user: req.user._id,
       action: 'move',
       targetFile: file._id,
-      details: { fileName: file.name }
-    });
+      details: { 
+        fileName: file.name,
+        from: oldParent ? 'another folder' : 'root',
+        to: parent ? 'another folder' : 'root'
+      }
+    }], { session });
+
+    // Commit the transaction
+    await session.commitTransaction();
+    session.endSession();
 
     // Emit real-time update to all clients
     const io = req.app.get('io');
@@ -445,12 +488,28 @@ export const moveFile = async (req, res) => {
       fileId: file._id.toString(),
       oldParent,
       newParent: parent === 'null' ? null : parent,
-      userId: req.user._id.toString()
+      userId: req.user._id.toString(),
+      isFolder: file.type === 'folder'
     });
 
     res.json(file);
   } catch (error) {
+    await session.abortTransaction();
+    session.endSession();
+    console.error('Error moving file/folder:', error);
     res.status(500).json({ message: error.message });
+  }
+};
+
+// Helper function to update paths of all children when a folder is moved
+const updateFolderChildrenPaths = async (folderId, session) => {
+  const children = await File.find({ parent: folderId, isDeleted: false }).session(session);
+  
+  // Process children recursively
+  for (const child of children) {
+    if (child.type === 'folder') {
+      await updateFolderChildrenPaths(child._id, session);
+    }
   }
 };
 
