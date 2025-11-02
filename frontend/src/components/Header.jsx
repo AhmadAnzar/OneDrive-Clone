@@ -1,28 +1,45 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { Search, Bell, User, LogOut, Sun, Moon, Settings, UserCircle, HardDrive, HelpCircle, X } from 'lucide-react';
+import { Search, Bell, User, Settings, X, UserPlus, Cloud } from 'lucide-react';
 import useAuthStore from '../store/authStore';
-import useThemeStore from '../store/themeStore';
 import useFileStore from '../store/fileStore';
 import { useNotifications } from '../hooks/useNotifications';
-import GlobalSyncStatus from './GlobalSyncStatus';
 import NotificationPanel from './NotificationPanel';
+import SettingsDropdown from './SettingsDropdown';
 
 function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, logout } = useAuthStore();
-  const { theme, toggleTheme } = useThemeStore();
   const { fetchFiles } = useFileStore();
   const { notifications, unreadCount, loading, markAsRead, markAllAsRead, deleteNotification } = useNotifications();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const userMenuRef = useRef(null);
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
+
+  // Close user menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (userMenuRef.current && !userMenuRef.current.contains(event.target)) {
+        setShowUserMenu(false);
+      }
+    };
+
+    if (showUserMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showUserMenu]);
 
   const handleSearch = (e) => {
     const query = e.target.value;
@@ -95,21 +112,6 @@ function Header() {
         </div>
 
         <div className="flex items-center space-x-4 ml-6">
-          {/* Global Sync Status */}
-          <GlobalSyncStatus />
-
-          <button
-            onClick={toggleTheme}
-            className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-            title="Toggle theme"
-          >
-            {theme === 'dark' ? (
-              <Sun className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-            ) : (
-              <Moon className="h-5 w-5 text-gray-600 dark:text-gray-400" />
-            )}
-          </button>
-
           <div className="relative">
             <button
               onClick={() => setShowNotifications(!showNotifications)}
@@ -138,6 +140,20 @@ function Header() {
 
           <div className="relative">
             <button
+              onClick={() => setShowSettings(!showSettings)}
+              className="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              title="Settings"
+            >
+              <Settings className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+            </button>
+
+            {showSettings && (
+              <SettingsDropdown onClose={() => setShowSettings(false)} />
+            )}
+          </div>
+
+          <div className="relative" ref={userMenuRef}>
+            <button
               onClick={() => setShowUserMenu(!showUserMenu)}
               className="flex items-center space-x-2 p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
             >
@@ -150,72 +166,62 @@ function Header() {
             </button>
 
             {showUserMenu && (
-              <div className="absolute right-0 mt-2 w-64 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 py-2 z-50 animate-fadeIn">
-                {/* User Info Section */}
-                <div className="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-                  <p className="text-sm font-medium text-gray-900 dark:text-white">{user?.name}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 truncate">{user?.email}</p>
-                  <div className="mt-2 flex items-center text-xs text-gray-600 dark:text-gray-400">
-                    <HardDrive className="h-3 w-3 mr-1" />
-                    <span>{formatStorageUsed(user?.storageUsed || 0)} / {formatStorageLimit(user?.storageLimit || 10737418240)} used</span>
+              <div className="absolute right-0 mt-2 w-96 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50 animate-fadeIn">
+                {/* Header */}
+                <div className="flex items-center justify-between px-4 py-3 border-b border-gray-200 dark:border-gray-700">
+                  <div className="flex items-center space-x-2">
+                    <Cloud className="h-5 w-5 text-blue-600" />
+                    <span className="text-sm font-semibold text-gray-900 dark:text-white">Microsoft</span>
+                  </div>
+                  <button
+                    onClick={handleLogout}
+                    className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
+                  >
+                    Sign out
+                  </button>
+                </div>
+
+                {/* User Profile Section */}
+                <div className="p-6">
+                  <div className="flex items-start space-x-4">
+                    <div className="h-20 w-20 rounded-full bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center flex-shrink-0">
+                      <span className="text-2xl font-semibold text-white">
+                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                      </span>
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">
+                        {user?.name}
+                      </h3>
+                      <p className="text-sm text-gray-600 dark:text-gray-400 mb-3">
+                        {user?.email}
+                      </p>
+                      <button
+                        onClick={() => {
+                          navigate('/dashboard/profile');
+                          setShowUserMenu(false);
+                        }}
+                        className="text-sm text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                      >
+                        View account
+                      </button>
+                    </div>
                   </div>
                 </div>
 
-                {/* Menu Options */}
-                <div className="py-1">
+                {/* Sign in with different account */}
+                <div className="border-t border-gray-200 dark:border-gray-700">
                   <button
                     onClick={() => {
-                      navigate('/dashboard/profile');
+                      handleLogout();
                       setShowUserMenu(false);
                     }}
-                    className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+                    className="w-full flex items-center px-6 py-4 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
                   >
-                    <UserCircle className="h-4 w-4 mr-3" />
-                    My Profile
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      navigate('/dashboard/settings');
-                      setShowUserMenu(false);
-                    }}
-                    className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    <Settings className="h-4 w-4 mr-3" />
-                    Settings
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      navigate('/dashboard/storage');
-                      setShowUserMenu(false);
-                    }}
-                    className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    <HardDrive className="h-4 w-4 mr-3" />
-                    Storage Info
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      window.open('https://docs.microsoft.com/en-us/onedrive/', '_blank');
-                      setShowUserMenu(false);
-                    }}
-                    className="w-full flex items-center px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    <HelpCircle className="h-4 w-4 mr-3" />
-                    Help & Support
-                  </button>
-                </div>
-
-                {/* Logout Section */}
-                <div className="border-t border-gray-200 dark:border-gray-700 pt-1">
-                  <button
-                    onClick={handleLogout}
-                    className="w-full flex items-center px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-                  >
-                    <LogOut className="h-4 w-4 mr-3" />
-                    Logout
+                    <div className="h-10 w-10 rounded-full bg-gray-100 dark:bg-gray-700 flex items-center justify-center mr-3">
+                      <UserPlus className="h-5 w-5 text-gray-600 dark:text-gray-400" />
+                    </div>
+                    <span>Sign in with a different account</span>
                   </button>
                 </div>
               </div>

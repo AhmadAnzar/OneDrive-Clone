@@ -1,4 +1,5 @@
 import User from '../models/User.js';
+import File from '../models/File.js';
 import generateToken from '../utils/generateToken.js';
 
 // @desc    Register new user
@@ -165,6 +166,62 @@ export const searchUsers = async (req, res) => {
       .limit(10);
 
     res.json(users);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// @desc    Get user storage statistics
+// @route   GET /api/auth/storage-stats
+// @access  Private
+export const getStorageStats = async (req, res) => {
+  try {
+    // Get all user's files (not deleted)
+    const files = await File.find({
+      owner: req.user._id,
+      type: 'file',
+      isDeleted: false
+    });
+
+    // Define MIME type categories
+    const categories = {
+      Documents: ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation', 'text/plain', 'text/csv'],
+      Images: ['image/jpeg', 'image/png', 'image/gif', 'image/bmp', 'image/svg+xml', 'image/webp', 'image/tiff'],
+      Videos: ['video/mp4', 'video/mpeg', 'video/quicktime', 'video/x-msvideo', 'video/x-ms-wmv', 'video/webm'],
+      Audio: ['audio/mpeg', 'audio/wav', 'audio/ogg', 'audio/webm', 'audio/aac', 'audio/flac', 'audio/mp3'],
+      Archives: ['application/zip', 'application/x-rar-compressed', 'application/x-7z-compressed', 'application/x-tar', 'application/gzip']
+    };
+
+    // Initialize storage breakdown
+    const breakdown = {
+      Documents: 0,
+      Images: 0,
+      Videos: 0,
+      Audio: 0,
+      Archives: 0,
+      Others: 0
+    };
+
+    // Calculate storage by file type
+    files.forEach(file => {
+      let categorized = false;
+      for (const [category, mimeTypes] of Object.entries(categories)) {
+        if (mimeTypes.includes(file.mimeType)) {
+          breakdown[category] += file.size;
+          categorized = true;
+          break;
+        }
+      }
+      if (!categorized) {
+        breakdown.Others += file.size;
+      }
+    });
+
+    res.json({
+      storageUsed: req.user.storageUsed,
+      storageLimit: req.user.storageLimit,
+      breakdown
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

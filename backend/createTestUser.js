@@ -9,7 +9,7 @@ const userSchema = new mongoose.Schema({
   email: { type: String, unique: true },
   password: String,
   storageUsed: { type: Number, default: 0 },
-  storageLimit: { type: Number, default: 10737418240 },
+  storageLimit: { type: Number, default: 5368709120 },
   role: { type: String, default: 'user' },
   avatar: { type: String, default: '' },
   isActive: { type: Boolean, default: true },
@@ -37,7 +37,7 @@ async function createTestUser() {
         password: hashedPassword,
         role: 'user',
         storageUsed: 0,
-        storageLimit: 10737418240,
+        storageLimit: 5368709120,
         isActive: true
       },
       { upsert: true, new: true }
@@ -51,7 +51,7 @@ async function createTestUser() {
     console.log('   Name:', testUser.name);
     console.log('   ID:', testUser._id);
     console.log('   Role:', testUser.role);
-    console.log('   Storage Limit: 10GB\n');
+    console.log('   Storage Limit: 5GB\n');
 
     await mongoose.connection.close();
     console.log('Database connection closed');

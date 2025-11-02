@@ -26,7 +26,9 @@
       "Bash(find:*)",
       "mcp__ide__getDiagnostics",
       "Bash(ls:*)",
-      "Bash(node createTestActivities.js:*)"
+      "Bash(node createTestActivities.js:*)",
+      "Bash(./start-dev.sh)",
+      "Bash(sudo systemctl start:*)"
     ],
     "deny": [],
     "ask": []

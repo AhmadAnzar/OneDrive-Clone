@@ -27,7 +27,7 @@ const userSchema = new mongoose.Schema({
   },
   storageLimit: {
     type: Number,
-    default: 10737418240 // 10GB in bytes
+    default: 5368709120 // 5GB in bytes
   },
   role: {
     type: String,

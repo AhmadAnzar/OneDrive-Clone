@@ -6,7 +6,6 @@ import {
 } from 'lucide-react';
 import { formatBytes, formatRelativeTime } from '../utils/helpers';
 import useFileStore from '../store/fileStore';
-import SyncStatusIndicator from './SyncStatusIndicator';
 import VersionHistoryModal from './VersionHistoryModal';
 import ShareFileModal from './ShareFileModal';
 import FileDetailModal from './FileDetailModal';
@@ -27,7 +26,7 @@ const getFileIcon = (mimeType) => {
 };
 
 // Grid view card component
-function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver, syncStatus }) {
+function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver }) {
   const FileIcon = file.type === 'folder' ? Folder : getFileIcon(file.mimeType);
 
   return (
@@ -58,7 +57,6 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
             }`} />
           </div>
           <div className="flex items-center space-x-1">
-            <SyncStatusIndicator status={syncStatus} size="sm" />
             {file.isStarred && (
               <Star className="h-5 w-5 text-yellow-500 fill-current" />
             )}
@@ -151,7 +149,7 @@ function GridCard({ file, onFileClick, handleDownload, handleDelete, handleToggl
 }
 
 // List view row component
-function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver, syncStatus }) {
+function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggleStar, handleVersionHistory, handleViewDetails, handleShare, activeMenu, setActiveMenu, onDragStart, onDragOver, onDrop, isDraggedOver }) {
   const FileIcon = file.type === 'folder' ? Folder : getFileIcon(file.mimeType);
 
   return (
@@ -201,11 +199,6 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
           <p className="text-sm text-gray-500 dark:text-gray-400">
             {file.type === 'file' ? formatBytes(file.size) : '-'}
           </p>
-        </div>
-
-        {/* Sync status */}
-        <div className="w-6 mr-2">
-          <SyncStatusIndicator status={syncStatus} size="sm" />
         </div>
 
         {/* Star */}
@@ -286,7 +279,7 @@ function ListRow({ file, onFileClick, handleDownload, handleDelete, handleToggle
 
 function FileList({ files }) {
   const navigate = useNavigate();
-  const { downloadFile, deleteFile, toggleStar, viewMode, setCurrentFolder, moveFile, syncStatus, fetchFiles, sortBy, sortOrder } = useFileStore();
+  const { downloadFile, deleteFile, toggleStar, viewMode, setCurrentFolder, moveFile, fetchFiles, sortBy, sortOrder } = useFileStore();
   const [activeMenu, setActiveMenu] = useState(null);
   const [draggedFile, setDraggedFile] = useState(null);
   const [draggedOverFolder, setDraggedOverFolder] = useState(null);
@@ -470,7 +463,6 @@ function FileList({ files }) {
               onDragOver={handleDragOver}
               onDrop={handleDrop}
               isDraggedOver={draggedOverFolder === file._id}
-              syncStatus={syncStatus[file._id]}
             />
           ))}
         </div>
@@ -482,7 +474,6 @@ function FileList({ files }) {
             <div className="flex-1 mr-4">Name</div>
             <div className="w-32 mr-4">Modified</div>
             <div className="w-24 mr-4">Size</div>
-            <div className="w-6 mr-2">Sync</div>
             <div className="w-6 mr-2"></div>
             <div className="w-8"></div>
           </div>
@@ -504,7 +495,6 @@ function FileList({ files }) {
               onDragOver={handleDragOver}
               onDrop={handleDrop}
               isDraggedOver={draggedOverFolder === file._id}
-              syncStatus={syncStatus[file._id]}
             />
           ))}
         </div>

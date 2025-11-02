@@ -1,8 +1,28 @@
 import { HardDrive, File, Folder, Image, Video, Music, FileText, Archive } from 'lucide-react';
+import { useState, useEffect } from 'react';
 import useAuthStore from '../store/authStore';
+import api from '../services/api';
 
 function Storage() {
   const { user } = useAuthStore();
+  const [storageStats, setStorageStats] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchStorageStats = async () => {
+      try {
+        setLoading(true);
+        const response = await api.get('/auth/storage-stats');
+        setStorageStats(response.data);
+      } catch (error) {
+        console.error('Error fetching storage stats:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchStorageStats();
+  }, []);
 
   const formatBytes = (bytes) => {
     if (bytes === 0) return '0 Bytes';
@@ -12,19 +32,19 @@ function Storage() {
     return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
   };
 
-  const storageUsed = user?.storageUsed || 0;
-  const storageLimit = user?.storageLimit || 10737418240; // 10GB default
-  const storagePercentage = (storageUsed / storageLimit) * 100;
+  const storageUsed = storageStats?.storageUsed || user?.storageUsed || 0;
+  const storageLimit = storageStats?.storageLimit || user?.storageLimit || 5368709120; // 5GB default
+  const storagePercentage = storageLimit > 0 ? (storageUsed / storageLimit) * 100 : 0;
 
-  // Mock data for file type breakdown (in a real app, this would come from the backend)
-  const fileTypeBreakdown = [
-    { type: 'Documents', icon: FileText, size: storageUsed * 0.3, color: 'bg-blue-500' },
-    { type: 'Images', icon: Image, size: storageUsed * 0.25, color: 'bg-green-500' },
-    { type: 'Videos', icon: Video, size: storageUsed * 0.2, color: 'bg-purple-500' },
-    { type: 'Audio', icon: Music, size: storageUsed * 0.15, color: 'bg-yellow-500' },
-    { type: 'Archives', icon: Archive, size: storageUsed * 0.05, color: 'bg-red-500' },
-    { type: 'Others', icon: File, size: storageUsed * 0.05, color: 'bg-gray-500' }
-  ];
+  // File type breakdown from real data
+  const fileTypeBreakdown = storageStats ? [
+    { type: 'Documents', icon: FileText, size: storageStats.breakdown.Documents, color: 'bg-blue-500' },
+    { type: 'Images', icon: Image, size: storageStats.breakdown.Images, color: 'bg-green-500' },
+    { type: 'Videos', icon: Video, size: storageStats.breakdown.Videos, color: 'bg-purple-500' },
+    { type: 'Audio', icon: Music, size: storageStats.breakdown.Audio, color: 'bg-yellow-500' },
+    { type: 'Archives', icon: Archive, size: storageStats.breakdown.Archives, color: 'bg-red-500' },
+    { type: 'Others', icon: File, size: storageStats.breakdown.Others, color: 'bg-gray-500' }
+  ] : [];
 
   return (
     <div className="h-full overflow-y-auto bg-gray-50 dark:bg-gray-950">
@@ -80,30 +100,38 @@ function Storage() {
         <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-6">Storage by File Type</h2>
 
         <div className="space-y-4">
-          {fileTypeBreakdown.map((item, index) => {
-            const Icon = item.icon;
-            const percentage = (item.size / storageUsed) * 100 || 0;
+          {loading ? (
+            <div className="text-center py-8 text-gray-500 dark:text-gray-400">Loading storage breakdown...</div>
+          ) : fileTypeBreakdown.length > 0 ? (
+            <>
+              {fileTypeBreakdown.map((item, index) => {
+                const Icon = item.icon;
+                const percentage = storageUsed > 0 ? (item.size / storageUsed) * 100 : 0;
 
-            return (
-              <div key={index} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <div className={`p-2 rounded-lg ${item.color} bg-opacity-10 mr-3`}>
-                      <Icon className={`h-5 w-5 ${item.color.replace('bg-', 'text-')}`} />
+                return (
+                  <div key={index} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center">
+                        <div className={`p-2 rounded-lg ${item.color} bg-opacity-10 mr-3`}>
+                          <Icon className={`h-5 w-5 ${item.color.replace('bg-', 'text-')}`} />
+                        </div>
+                        <span className="font-medium text-gray-900 dark:text-white">{item.type}</span>
+                      </div>
+                      <span className="text-sm text-gray-500 dark:text-gray-400">{formatBytes(item.size)}</span>
                     </div>
-                    <span className="font-medium text-gray-900 dark:text-white">{item.type}</span>
+                    <div className="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
+                      <div
+                        className={`h-2 rounded-full ${item.color}`}
+                        style={{ width: `${percentage}%` }}
+                      ></div>
+                    </div>
                   </div>
-                  <span className="text-sm text-gray-500 dark:text-gray-400">{formatBytes(item.size)}</span>
-                </div>
-                <div className="w-full bg-gray-200 rounded-full h-2 dark:bg-gray-700">
-                  <div
-                    className={`h-2 rounded-full ${item.color}`}
-                    style={{ width: `${percentage}%` }}
-                  ></div>
-                </div>
-              </div>
-            );
-          })}
+                );
+              })}
+            </>
+          ) : (
+            <div className="text-center py-8 text-gray-500 dark:text-gray-400">No files uploaded yet</div>
+          )}
         </div>
       </div>
 
