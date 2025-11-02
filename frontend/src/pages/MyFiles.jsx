@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { useParams, useOutletContext } from 'react-router-dom';
+import { useDropzone } from 'react-dropzone';
+import { Upload } from 'lucide-react';
 import useFileStore from '../store/fileStore';
 import { useActivity } from '../hooks/useActivity';
 import FileList from '../components/FileList';
@@ -13,7 +15,7 @@ import { toast } from 'react-toastify';
 function MyFiles() {
   const { folderId } = useParams();
   const { fileInputRef, folderInputRef } = useOutletContext();
-  const { fetchFiles, files, loading, setCurrentFolder } = useFileStore();
+  const { fetchFiles, files, loading, setCurrentFolder, uploadFile } = useFileStore();
   const { activities, loading: activityLoading, fetchActivities } = useActivity();
   const [showActivityPanel, setShowActivityPanel] = useState(false);
 
@@ -40,8 +42,35 @@ function MyFiles() {
     fetchActivities();
   };
 
+  // Drag and drop handler
+  const onDrop = useCallback(
+    async (acceptedFiles) => {
+      if (acceptedFiles.length === 0) return;
+
+      toast.info(`Uploading ${acceptedFiles.length} file(s)...`);
+
+      for (const file of acceptedFiles) {
+        const result = await uploadFile(file, folderId || null);
+        if (!result.success) {
+          toast.error(result.error || `Failed to upload ${file.name}`);
+        }
+      }
+
+      handleUploadComplete();
+    },
+    [folderId, uploadFile]
+  );
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    noClick: true,
+    noKeyboard: true,
+  });
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" {...getRootProps()}>
+      <input {...getInputProps()} />
+
       <CommandBar
         onActivityClick={handleActivityClick}
         showBreadcrumb={true}
@@ -71,6 +100,17 @@ function MyFiles() {
       </div>
 
       <UploadProgressBar />
+
+      {/* Drag and Drop Overlay */}
+      {isDragActive && (
+        <div className="fixed inset-0 bg-onedrive-blue bg-opacity-90 flex items-center justify-center z-50 pointer-events-none">
+          <div className="text-white text-center">
+            <Upload className="h-20 w-20 mx-auto mb-4 animate-bounce" />
+            <p className="text-3xl font-semibold mb-2">Drop files here to upload</p>
+            <p className="text-lg opacity-90">Release to start uploading</p>
+          </div>
+        </div>
+      )}
 
       {/* Activity Panel */}
       <ActivityPanel

@@ -1,18 +1,47 @@
-import { useEffect } from 'react';
+import { useEffect, useCallback } from 'react';
+import { useDropzone } from 'react-dropzone';
 import useFileStore from '../store/fileStore';
 import FileList from '../components/FileList';
 import CommandBar from '../components/CommandBar';
-import { Star } from 'lucide-react';
+import { Star, Upload } from 'lucide-react';
+import { toast } from 'react-toastify';
 
 function Starred() {
-  const { fetchFiles, files, loading } = useFileStore();
+  const { fetchFiles, files, loading, uploadFile } = useFileStore();
 
   useEffect(() => {
     fetchFiles({ starred: 'true' });
   }, [fetchFiles]);
 
+  // Drag and drop handler - uploads to root folder
+  const onDrop = useCallback(
+    async (acceptedFiles) => {
+      if (acceptedFiles.length === 0) return;
+
+      toast.info(`Uploading ${acceptedFiles.length} file(s) to My Files...`);
+
+      for (const file of acceptedFiles) {
+        const result = await uploadFile(file, null);
+        if (!result.success) {
+          toast.error(result.error || `Failed to upload ${file.name}`);
+        }
+      }
+
+      toast.success('Files uploaded successfully!');
+    },
+    [uploadFile]
+  );
+
+  const { getRootProps, getInputProps, isDragActive } = useDropzone({
+    onDrop,
+    noClick: true,
+    noKeyboard: true,
+  });
+
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full" {...getRootProps()}>
+      <input {...getInputProps()} />
+
       <CommandBar showBreadcrumb={false} showActions={false} />
 
       <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
@@ -41,6 +70,17 @@ function Starred() {
           <FileList files={files} />
         )}
       </div>
+
+      {/* Drag and Drop Overlay */}
+      {isDragActive && (
+        <div className="fixed inset-0 bg-onedrive-blue bg-opacity-90 flex items-center justify-center z-50 pointer-events-none">
+          <div className="text-white text-center">
+            <Upload className="h-20 w-20 mx-auto mb-4 animate-bounce" />
+            <p className="text-3xl font-semibold mb-2">Drop files here to upload</p>
+            <p className="text-lg opacity-90">Files will be uploaded to My Files</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
