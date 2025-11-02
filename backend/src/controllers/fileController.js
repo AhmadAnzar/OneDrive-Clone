@@ -107,10 +107,13 @@ export const getFiles = async (req, res) => {
     };
 
     // Filter by parent folder
-    if (parent === 'null' || parent === 'root') {
+    if (parent === 'null' || parent === 'root' || parent === null || parent === undefined) {
       query.parent = null;
     } else if (parent) {
       query.parent = parent;
+    } else {
+      // If no parent specified at all, default to root
+      query.parent = null;
     }
 
     // Search by name (using regex for partial matching)
@@ -458,7 +461,8 @@ export const moveFile = async (req, res) => {
     }
 
     const oldParent = file.parent;
-    file.parent = parent === 'null' ? null : parent;
+    // Normalize parent value: 'null', null, undefined, or empty string should all become null
+    file.parent = (!parent || parent === 'null' || parent === 'undefined') ? null : parent;
     await file.save({ session });
 
     // If moving a folder, update all children's paths
@@ -486,8 +490,8 @@ export const moveFile = async (req, res) => {
     const io = req.app.get('io');
     io.emit('file_moved', {
       fileId: file._id.toString(),
-      oldParent,
-      newParent: parent === 'null' ? null : parent,
+      oldParent: oldParent ? oldParent.toString() : null,
+      newParent: file.parent ? file.parent.toString() : null,
       userId: req.user._id.toString(),
       isFolder: file.type === 'folder'
     });

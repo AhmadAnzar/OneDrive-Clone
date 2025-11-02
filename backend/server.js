@@ -74,25 +74,33 @@ app.use(errorHandler);
 const connectedUsers = new Map();
 
 io.on('connection', (socket) => {
-  console.log('New client connected:', socket.id);
+  if (process.env.NODE_ENV === 'development') {
+    console.log('New client connected:', socket.id);
+  }
 
   // Authenticate socket connection
   socket.on('authenticate', (userId) => {
     connectedUsers.set(userId, socket.id);
     socket.userId = userId;
-    console.log(`User ${userId} authenticated with socket ${socket.id}`);
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`User ${userId} authenticated with socket ${socket.id}`);
+    }
   });
 
   // Join file room for real-time updates
   socket.on('join_file', (fileId) => {
     socket.join(`file_${fileId}`);
-    console.log(`Socket ${socket.id} joined file room: file_${fileId}`);
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`Socket ${socket.id} joined file room: file_${fileId}`);
+    }
   });
 
   // Leave file room
   socket.on('leave_file', (fileId) => {
     socket.leave(`file_${fileId}`);
-    console.log(`Socket ${socket.id} left file room: file_${fileId}`);
+    if (process.env.NODE_ENV === 'development') {
+      console.log(`Socket ${socket.id} left file room: file_${fileId}`);
+    }
   });
 
   // Handle file updates
@@ -117,7 +125,9 @@ io.on('connection', (socket) => {
     if (socket.userId) {
       connectedUsers.delete(socket.userId);
     }
-    console.log('Client disconnected:', socket.id);
+    if (process.env.NODE_ENV === 'development') {
+      console.log('Client disconnected:', socket.id);
+    }
   });
 });
 
@@ -138,7 +148,9 @@ export const emitFileUpdate = (fileId, update) => {
 const PORT = process.env.PORT || 5000;
 
 httpServer.listen(PORT, () => {
-  console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  if (process.env.NODE_ENV !== 'test') {
+    console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+  }
 });
 
 export { io };

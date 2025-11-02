@@ -27,7 +27,7 @@ const userSchema = new mongoose.Schema({
   },
   storageLimit: {
     type: Number,
-    default: 5368709120 // 5GB in bytes
+    default: parseInt(process.env.DEFAULT_STORAGE_LIMIT) || 5368709120 // 5GB in bytes (configurable via env)
   },
   role: {
     type: String,
