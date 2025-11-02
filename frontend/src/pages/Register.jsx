@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import useAuthStore from '../store/authStore';
-import { Cloud } from 'lucide-react';
 
 function Register() {
   const navigate = useNavigate();
@@ -51,109 +50,207 @@ function Register() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-primary-100 dark:from-gray-900 dark:to-gray-800 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        <div className="text-center">
-          <div className="flex justify-center">
-            <Cloud className="h-16 w-16 text-primary-600" />
-          </div>
-          <h2 className="mt-6 text-3xl font-extrabold text-gray-900 dark:text-white">
-            Create your account
-          </h2>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            Or{' '}
-            <Link to="/login" className="font-medium text-primary-600 hover:text-primary-500">
-              sign in to existing account
-            </Link>
-          </p>
-        </div>
+    <div style={{
+      height: '100vh',
+      background: 'radial-gradient(circle at 50% 20%, #201e39 0%, #0e0b16 100%)',
+      color: '#fff',
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'space-between',
+      fontFamily: '"Segoe UI", Arial, sans-serif'
+    }}>
+      <div style={{
+        flex: 1,
+        display: 'flex',
+        justifyContent: 'center',
+        alignItems: 'center',
+        padding: '20px 0'
+      }}>
+        <div style={{
+          backgroundColor: '#1b1b1b',
+          borderRadius: '8px',
+          boxShadow: '0 4px 40px rgba(0, 0, 0, 0.7)',
+          width: '440px',
+          padding: '48px 56px'
+        }}>
+          <img
+            src="https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg"
+            alt="Microsoft Logo"
+            style={{ height: '28px', marginBottom: '28px' }}
+          />
+          <h1 style={{
+            fontSize: '28px',
+            fontWeight: 600,
+            marginBottom: '8px',
+            color: '#ffffff'
+          }}>Create account</h1>
+          <p style={{
+            fontSize: '15px',
+            color: '#cccccc',
+            marginBottom: '28px'
+          }}>Set up your Microsoft account.</p>
 
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="rounded-md shadow-sm space-y-4">
-            <div>
-              <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Full Name
-              </label>
-              <input
-                id="name"
-                name="name"
-                type="text"
-                required
-                value={formData.name}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="John Doe"
-              />
-            </div>
+          <form onSubmit={handleSubmit}>
+            <input
+              type="text"
+              name="name"
+              placeholder="Full name"
+              value={formData.name}
+              onChange={handleChange}
+              required
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                border: '1px solid #8a8a8a',
+                borderRadius: '2px',
+                fontSize: '15px',
+                backgroundColor: 'transparent',
+                color: '#ffffff',
+                marginBottom: '14px',
+                transition: 'border-color 0.2s ease',
+                outline: 'none'
+              }}
+              onFocus={(e) => e.target.style.borderColor = '#0067b8'}
+              onBlur={(e) => e.target.style.borderColor = '#8a8a8a'}
+            />
 
-            <div>
-              <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Email address
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="email"
-                required
-                value={formData.email}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="you@example.com"
-              />
-            </div>
+            <input
+              type="email"
+              name="email"
+              placeholder="Email"
+              value={formData.email}
+              onChange={handleChange}
+              required
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                border: '1px solid #8a8a8a',
+                borderRadius: '2px',
+                fontSize: '15px',
+                backgroundColor: 'transparent',
+                color: '#ffffff',
+                marginBottom: '14px',
+                transition: 'border-color 0.2s ease',
+                outline: 'none'
+              }}
+              onFocus={(e) => e.target.style.borderColor = '#0067b8'}
+              onBlur={(e) => e.target.style.borderColor = '#8a8a8a'}
+            />
 
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Password
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                required
-                value={formData.password}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="••••••••"
-              />
-            </div>
+            <input
+              type="password"
+              name="password"
+              placeholder="Create password"
+              value={formData.password}
+              onChange={handleChange}
+              required
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                border: '1px solid #8a8a8a',
+                borderRadius: '2px',
+                fontSize: '15px',
+                backgroundColor: 'transparent',
+                color: '#ffffff',
+                marginBottom: '14px',
+                transition: 'border-color 0.2s ease',
+                outline: 'none'
+              }}
+              onFocus={(e) => e.target.style.borderColor = '#0067b8'}
+              onBlur={(e) => e.target.style.borderColor = '#8a8a8a'}
+            />
 
-            <div>
-              <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Confirm Password
-              </label>
-              <input
-                id="confirmPassword"
-                name="confirmPassword"
-                type="password"
-                required
-                value={formData.confirmPassword}
-                onChange={handleChange}
-                className="input-field"
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
+            <input
+              type="password"
+              name="confirmPassword"
+              placeholder="Confirm password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              required
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                border: '1px solid #8a8a8a',
+                borderRadius: '2px',
+                fontSize: '15px',
+                backgroundColor: 'transparent',
+                color: '#ffffff',
+                marginBottom: '14px',
+                transition: 'border-color 0.2s ease',
+                outline: 'none'
+              }}
+              onFocus={(e) => e.target.style.borderColor = '#0067b8'}
+              onBlur={(e) => e.target.style.borderColor = '#8a8a8a'}
+            />
 
-          <div>
             <button
               type="submit"
               disabled={loading}
-              className="btn-primary w-full flex justify-center items-center"
+              style={{
+                width: '100%',
+                marginTop: '20px',
+                backgroundColor: loading ? '#005ca6' : '#0067b8',
+                color: 'white',
+                border: 'none',
+                padding: '11px 0',
+                borderRadius: '2px',
+                fontSize: '15px',
+                fontWeight: 600,
+                cursor: loading ? 'not-allowed' : 'pointer',
+                transition: 'background-color 0.2s ease',
+                opacity: loading ? 0.7 : 1
+              }}
+              onMouseEnter={(e) => {
+                if (!loading) e.target.style.backgroundColor = '#005ca6';
+              }}
+              onMouseLeave={(e) => {
+                if (!loading) e.target.style.backgroundColor = '#0067b8';
+              }}
             >
-              {loading ? (
-                <>
-                  <div className="spinner mr-2"></div>
-                  Creating account...
-                </>
-              ) : (
-                'Create account'
-              )}
+              {loading ? 'Creating account...' : 'Next'}
             </button>
-          </div>
-        </form>
+          </form>
+
+          <p style={{
+            marginTop: '30px',
+            fontSize: '14px',
+            color: '#aaaaaa'
+          }}>
+            Have an account? <Link to="/login" style={{
+              color: '#3794ff',
+              textDecoration: 'none'
+            }}>Sign in</Link>
+          </p>
+        </div>
       </div>
+
+      <footer style={{
+        textAlign: 'center',
+        padding: '16px 0',
+        fontSize: '13px',
+        color: '#bbbbbb'
+      }}>
+        <div style={{
+          display: 'flex',
+          justifyContent: 'center',
+          gap: '24px',
+          marginBottom: '4px',
+          flexWrap: 'wrap'
+        }}>
+          <a href="#" style={{ color: '#cccccc', textDecoration: 'none' }}>Help and feedback</a>
+          <a href="#" style={{ color: '#cccccc', textDecoration: 'none' }}>Terms of use</a>
+          <a href="#" style={{ color: '#cccccc', textDecoration: 'none' }}>Privacy and cookies</a>
+        </div>
+        <p style={{
+          fontSize: '12px',
+          color: '#999999'
+        }}>
+          Use private browsing if this is not your device. <a href="#" style={{
+            color: '#3794ff',
+            textDecoration: 'none'
+          }}>Learn more</a>
+        </p>
+      </footer>
     </div>
   );
 }
