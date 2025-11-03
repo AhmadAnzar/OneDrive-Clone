@@ -40,8 +40,11 @@ NOTIFICATIONS_*.md
 NOTIFICATIONS_*.txt
 NOTIFICATION_*.md
 
-# Setup scripts
+# Setup scripts and temporary files
 check-setup.sh
+start-dev.sh
+SETUP.md
+req.txt
 
 # Dependencies
 package-lock.json
