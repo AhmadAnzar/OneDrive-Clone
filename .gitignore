@@ -43,6 +43,7 @@ NOTIFICATION_*.md
 # Setup scripts and temporary files
 check-setup.sh
 start-dev.sh
+docker-test.sh
 SETUP.md
 req.txt
 
