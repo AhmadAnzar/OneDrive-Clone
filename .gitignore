@@ -34,6 +34,15 @@ Thumbs.db
 *SIDEBAR*.md
 README.md.backup
 
+# Analysis and debug files
+FIXES_REQUIRED.md
+NOTIFICATIONS_*.md
+NOTIFICATIONS_*.txt
+NOTIFICATION_*.md
+
+# Setup scripts
+check-setup.sh
+
 # Dependencies
 package-lock.json
 yarn.lock
