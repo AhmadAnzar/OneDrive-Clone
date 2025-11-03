@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" id="microsoft-one-note">
+  <path fill="#231F20" d="M297.941 48H96v416h320V166.059z"></path>
+  <path fill="#FFF" d="M392 440H120V72h168l104 104z"></path>
+  <path fill="#6D6E71" d="M288 176V72l104 104z"></path>
+  <path fill="#E6E7E8" d="m288 176 104 104V176z"></path>
+  <path fill="#231F20" d="M48 176h72v240H48z"></path>
+  <linearGradient id="a" x1="260.916" x2="123.347" y1="296" y2="296" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#fff"></stop>
+    <stop offset="1" stop-color="#e6e7e8"></stop>
+  </linearGradient>
+  <path fill="url(#a)" d="M120 176h144v240H120z"></path>
+  <path fill="#E6E7E8" d="M264 248h56v16h-56zM264 288h56v16h-56zM264 328h56v16h-56zM264 368h56v16h-56zM264 208h56v16h-56z"></path>
+  <path fill="#A136AD" d="M72 200h192v192H72z"></path>
+  <path fill="#FFF" d="M192 240v74.667L144 240h-24v112h24v-74.667L192 352h24V240z"></path>
+</svg>

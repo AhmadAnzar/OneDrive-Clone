@@ -1,9 +1,14 @@
+import { useEffect } from 'react';
 import { useActivity } from '../hooks/useActivity';
 import ActivityFeed from '../components/ActivityFeed';
 import { Activity as ActivityIcon, ChevronLeft, ChevronRight } from 'lucide-react';
 
 function Activity() {
   const { activities, loading, pagination, fetchActivities } = useActivity();
+
+  useEffect(() => {
+    document.title = 'Activity - OneDrive';
+  }, []);
 
   const handlePreviousPage = () => {
     if (pagination.page > 1) {
@@ -19,7 +24,7 @@ function Activity() {
 
   return (
     <div className="flex flex-col h-full">
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="px-6 py-4">
         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white flex items-center">
           <ActivityIcon className="h-6 w-6 mr-2 text-blue-600" />
           Activity

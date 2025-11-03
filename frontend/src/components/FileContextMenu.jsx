@@ -1,30 +1,49 @@
 import { useState, useEffect, useRef } from 'react';
-import { FiFile, FiFolder, FiMove, FiTrash2, FiShare2, FiStar, FiDownload, FiMoreVertical } from 'react-icons/fi';
+import {
+  Share24Regular,
+  Link24Regular,
+  PeopleSettings24Regular,
+  Delete24Regular,
+  ArrowDownload24Regular,
+  Rename24Regular,
+  FolderArrowRight24Regular,
+  Copy24Regular,
+  Info24Regular,
+  ChevronRight24Regular,
+  Folder24Regular
+} from '@fluentui/react-icons';
+import { toast } from 'react-toastify';
+import { fileAPI, shareAPI } from '../services/api';
 import useFileStore from '../store/fileStore';
 import useAuthStore from '../store/authStore';
 
-const FileContextMenu = ({ file, position, onClose, onRename, onShare }) => {
-  const { downloadFile, toggleStar, deleteFile, moveFile } = useFileStore();
+const FileContextMenu = ({ file, position, onClose, onRename, onShare, onManageAccess, onViewDetails }) => {
+  const { downloadFile, deleteFile, moveFile, copyFile } = useFileStore();
   const { user } = useAuthStore();
   const [showMoveOptions, setShowMoveOptions] = useState(false);
+  const [showCopyOptions, setShowCopyOptions] = useState(false);
   const [folders, setFolders] = useState([]);
   const menuRef = useRef(null);
   const moveMenuRef = useRef(null);
+  const copyMenuRef = useRef(null);
 
   useEffect(() => {
     const fetchFolders = async () => {
-      // Fetch all folders for the move menu
-      // In a real app, you might want to implement pagination or virtual scrolling for many folders
-      const response = await fileAPI.getFiles({ type: 'folder' });
-      setFolders(response.data.filter(folder => folder._id !== file._id)); // Exclude current folder
+      try {
+        const response = await fileAPI.getFiles({ type: 'folder' });
+        setFolders(response.data.filter(folder => folder._id !== file._id));
+      } catch (error) {
+        console.error('Error fetching folders:', error);
+      }
     };
     fetchFolders();
   }, [file._id]);
 
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (menuRef.current && !menuRef.current.contains(event.target) && 
-          (!moveMenuRef.current || !moveMenuRef.current.contains(event.target))) {
+      if (menuRef.current && !menuRef.current.contains(event.target) &&
+          (!moveMenuRef.current || !moveMenuRef.current.contains(event.target)) &&
+          (!copyMenuRef.current || !copyMenuRef.current.contains(event.target))) {
         onClose();
       }
     };
@@ -38,9 +57,47 @@ const FileContextMenu = ({ file, position, onClose, onRename, onShare }) => {
   const handleMove = async (targetFolderId) => {
     try {
       await moveFile(file._id, targetFolderId);
+      setShowMoveOptions(false);
       onClose();
+      toast.success('File moved successfully');
     } catch (error) {
       console.error('Error moving file:', error);
+      toast.error('Failed to move file');
+    }
+  };
+
+  const handleCopy = async (targetFolderId) => {
+    try {
+      await copyFile(file._id, targetFolderId);
+      setShowCopyOptions(false);
+      onClose();
+      toast.success('File copied successfully');
+    } catch (error) {
+      console.error('Error copying file:', error);
+      toast.error('Failed to copy file');
+    }
+  };
+
+  const handleCopyLink = async () => {
+    try {
+      let token = file.publicLink?.token;
+
+      // Generate public link if not already enabled
+      if (!file.publicLink?.enabled || !token) {
+        toast.info('Creating public link...');
+        const response = await shareAPI.createPublicLink(file._id, {
+          permission: 'view'
+        });
+        token = response.data.token;
+      }
+
+      const link = `${window.location.origin}/public/${token}`;
+      await navigator.clipboard.writeText(link);
+      toast.success('Link copied to clipboard');
+      onClose();
+    } catch (error) {
+      console.error('Error copying link:', error);
+      toast.error('Failed to copy link');
     }
   };
 
@@ -48,72 +105,134 @@ const FileContextMenu = ({ file, position, onClose, onRename, onShare }) => {
 
   return (
     <>
-      <div 
+      <div
         ref={menuRef}
-        className="fixed bg-white shadow-lg rounded-md py-2 z-50 w-48"
+        className="fixed bg-white dark:bg-gray-800 shadow-lg rounded-md py-1 z-50 w-56 border border-gray-200 dark:border-gray-700"
         style={{
           left: `${position.x}px`,
           top: `${position.y}px`,
         }}
       >
-        {file.type === 'file' && (
-          <button
-            onClick={() => {
-              downloadFile(file._id, file.name);
-              onClose();
-            }}
-            className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center"
-          >
-            <FiDownload className="mr-2" /> Download
-          </button>
-        )}
-        
+        {/* Share */}
         <button
           onClick={() => {
-            toggleStar(file._id);
+            onShare?.();
             onClose();
           }}
-          className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center"
+          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
         >
-          <FiStar className="mr-2" />
-          {file.isStarred ? 'Remove from Starred' : 'Add to Starred'}
+          <Share24Regular className="mr-3" />
+          Share
         </button>
 
+        {/* Copy link */}
+        <button
+          onClick={handleCopyLink}
+          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
+        >
+          <Link24Regular className="mr-3" />
+          Copy link
+        </button>
+
+        {/* Manage access */}
+        <button
+          onClick={() => {
+            onManageAccess?.();
+            onClose();
+          }}
+          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
+        >
+          <PeopleSettings24Regular className="mr-3" />
+          Manage access
+        </button>
+
+        <div className="border-t border-gray-200 dark:border-gray-700 my-1"></div>
+
+        {/* Delete */}
+        <button
+          onClick={async () => {
+            if (window.confirm(`Are you sure you want to delete ${file.name}?`)) {
+              await deleteFile(file._id);
+              onClose();
+              toast.success('Moved to trash');
+            }
+          }}
+          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
+        >
+          <Delete24Regular className="mr-3" />
+          Delete
+        </button>
+
+        {/* Download - Always show, but only works for files */}
+        <button
+          onClick={() => {
+            if (file.type === 'file') {
+              downloadFile(file._id, file.name);
+              onClose();
+              toast.success('Download started');
+            } else {
+              toast.info('Download is not available for folders');
+            }
+          }}
+          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
+        >
+          <ArrowDownload24Regular className="mr-3" />
+          Download
+        </button>
+
+        {/* Rename */}
+        <button
+          onClick={() => {
+            onRename?.();
+            onClose();
+          }}
+          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
+        >
+          <Rename24Regular className="mr-3" />
+          Rename
+        </button>
+
+        {/* Move to */}
         <div className="relative">
           <button
-            onClick={() => setShowMoveOptions(!showMoveOptions)}
-            className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center justify-between"
+            onClick={() => {
+              setShowMoveOptions(!showMoveOptions);
+              setShowCopyOptions(false);
+            }}
+            className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center justify-between text-gray-700 dark:text-gray-300 text-sm"
           >
             <div className="flex items-center">
-              <FiMove className="mr-2" /> Move to
+              <FolderArrowRight24Regular className="mr-3" />
+              Move to
             </div>
-            <FiMoreVertical size={16} />
+            <ChevronRight24Regular />
           </button>
-          
+
           {showMoveOptions && (
-            <div 
+            <div
               ref={moveMenuRef}
-              className="absolute left-full ml-1 bg-white shadow-lg rounded-md py-2 w-48 max-h-64 overflow-y-auto"
+              className="absolute left-full top-0 ml-1 bg-white dark:bg-gray-800 shadow-lg rounded-md py-1 w-56 max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700"
             >
               <button
                 onClick={() => handleMove(null)}
-                className={`w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center ${
-                  !file.parent ? 'bg-blue-50' : ''
+                className={`w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm ${
+                  !file.parent ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'
                 }`}
               >
-                <FiFolder className="mr-2" /> Root
+                <Folder24Regular className="mr-3" />
+                My files
               </button>
-              
+
               {folders.map((folder) => (
                 <button
                   key={folder._id}
                   onClick={() => handleMove(folder._id)}
-                  className={`w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center ${
-                    file.parent === folder._id ? 'bg-blue-50' : ''
+                  className={`w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-sm ${
+                    file.parent === folder._id ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white' : 'text-gray-700 dark:text-gray-300'
                   }`}
                   disabled={file.parent === folder._id}
                 >
-                  <FiFolder className="mr-2" />
+                  <Folder24Regular className="mr-3" />
                   <span className="truncate">{folder.name}</span>
                 </button>
               ))}
@@ -121,38 +240,61 @@ const FileContextMenu = ({ file, position, onClose, onRename, onShare }) => {
           )}
         </div>
 
+        {/* Copy to */}
+        <div className="relative">
+          <button
+            onClick={() => {
+              setShowCopyOptions(!showCopyOptions);
+              setShowMoveOptions(false);
+            }}
+            className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center justify-between text-gray-700 dark:text-gray-300 text-sm"
+          >
+            <div className="flex items-center">
+              <Copy24Regular className="mr-3" />
+              Copy to
+            </div>
+            <ChevronRight24Regular />
+          </button>
+
+          {showCopyOptions && (
+            <div
+              ref={copyMenuRef}
+              className="absolute left-full top-0 ml-1 bg-white dark:bg-gray-800 shadow-lg rounded-md py-1 w-56 max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700"
+            >
+              <button
+                onClick={() => handleCopy(null)}
+                className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
+              >
+                <Folder24Regular className="mr-3" />
+                My files
+              </button>
+
+              {folders.map((folder) => (
+                <button
+                  key={folder._id}
+                  onClick={() => handleCopy(folder._id)}
+                  className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
+                >
+                  <Folder24Regular className="mr-3" />
+                  <span className="truncate">{folder.name}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-gray-200 dark:border-gray-700 my-1"></div>
+
+        {/* Details */}
         <button
           onClick={() => {
-            onRename();
+            onViewDetails?.();
             onClose();
           }}
-          className="w-full text-left px-4 py-2 hover:bg-gray-100"
+          className="w-full text-left px-4 py-2.5 hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center text-gray-700 dark:text-gray-300 text-sm"
         >
-          Rename
-        </button>
-
-        <button
-          onClick={() => {
-            onShare();
-            onClose();
-          }}
-          className="w-full text-left px-4 py-2 hover:bg-gray-100 flex items-center"
-        >
-          <FiShare2 className="mr-2" /> Share
-        </button>
-
-        <div className="border-t my-1"></div>
-
-        <button
-          onClick={async () => {
-            if (window.confirm(`Are you sure you want to delete ${file.name}?`)) {
-              await deleteFile(file._id);
-              onClose();
-            }
-          }}
-          className="w-full text-left px-4 py-2 text-red-600 hover:bg-red-50 flex items-center"
-        >
-          <FiTrash2 className="mr-2" /> Move to Trash
+          <Info24Regular className="mr-3" />
+          Details
         </button>
       </div>
     </>

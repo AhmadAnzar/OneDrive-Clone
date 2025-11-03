@@ -8,7 +8,6 @@ import {
   Share2,
   MessageSquare,
   RotateCcw,
-  Star,
   Users,
   Lock,
   Eye
@@ -37,10 +36,6 @@ function ActivityFeed({ activities, loading, showUser = true }) {
         return <Users className="h-5 w-5 text-gray-500" />;
       case 'comment':
         return <MessageSquare className="h-5 w-5 text-purple-500" />;
-      case 'star':
-        return <Star className="h-5 w-5 text-yellow-500" />;
-      case 'unstar':
-        return <Star className="h-5 w-5 text-gray-400" />;
       case 'update_permissions':
         return <Lock className="h-5 w-5 text-indigo-500" />;
       case 'view':
@@ -75,10 +70,6 @@ function ActivityFeed({ activities, loading, showUser = true }) {
         return `removed sharing for ${fileName}`;
       case 'comment':
         return `commented on ${fileName}`;
-      case 'star':
-        return `starred ${fileName}`;
-      case 'unstar':
-        return `unstarred ${fileName}`;
       case 'update_permissions':
         return `updated permissions for ${fileName} to ${details?.newPermission || 'unknown'}`;
       case 'view':

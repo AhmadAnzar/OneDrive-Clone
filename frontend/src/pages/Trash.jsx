@@ -9,6 +9,7 @@ function Trash() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    document.title = 'Recycle bin - OneDrive';
     fetchTrashedFiles();
   }, []);
 

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { FiFile, FiFolder, FiStar, FiMoreVertical } from 'react-icons/fi';
+import { FiFile, FiFolder, FiMoreVertical } from 'react-icons/fi';
 import FileContextMenu from './FileContextMenu';
 
-const FileItem = ({ file, onDoubleClick, onRename, onShare }) => {
+const FileItem = ({ file, onDoubleClick, onRename, onShare, onManageAccess, onViewDetails }) => {
   const [contextMenu, setContextMenu] = useState(null);
   const [showRenameInput, setShowRenameInput] = useState(false);
   const [newName, setNewName] = useState(file.name);
@@ -39,9 +39,6 @@ const FileItem = ({ file, onDoubleClick, onRename, onShare }) => {
             <FiFolder className="w-12 h-12 text-blue-500" />
           ) : (
             <FiFile className="w-12 h-12 text-gray-500" />
-          )}
-          {file.isStarred && (
-            <FiStar className="absolute -top-1 -right-1 text-yellow-400 fill-current" />
           )}
         </div>
         
@@ -85,7 +82,9 @@ const FileItem = ({ file, onDoubleClick, onRename, onShare }) => {
           position={contextMenu}
           onClose={() => setContextMenu(null)}
           onRename={handleRename}
-          onShare={() => onShare(file)}
+          onShare={() => onShare?.(file)}
+          onManageAccess={() => onManageAccess?.(file)}
+          onViewDetails={() => onViewDetails?.(file)}
         />
       )}
     </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Cloud, CloudOff, WifiOff, CheckCircle2, RefreshCw } from 'lucide-react';
+import { CloudOff, WifiOff, CheckCircle2, RefreshCw } from 'lucide-react';
 import { getSocket } from '../services/socket';
 import useFileStore from '../store/fileStore';
 

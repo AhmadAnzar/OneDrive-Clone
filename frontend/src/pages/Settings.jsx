@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Lock, Bell, Globe, Palette, Shield, Key } from 'lucide-react';
 import useThemeStore from '../store/themeStore';
 import { toast } from 'react-toastify';
@@ -11,6 +11,10 @@ function Settings() {
     fileActivity: true,
     shareActivity: true
   });
+
+  useEffect(() => {
+    document.title = 'Settings - OneDrive';
+  }, []);
 
   const handleNotificationChange = (key) => {
     setNotifications(prev => ({ ...prev, [key]: !prev[key] }));
@@ -38,7 +42,7 @@ function Settings() {
               onClick={toggleTheme}
               className="btn-secondary"
             >
-              {theme === 'dark' ? 'Dark Mode' : 'Light Mode'}
+              {theme === 'dark' ? 'Switch to Light' : 'Switch to Dark'}
             </button>
           </div>
         </div>

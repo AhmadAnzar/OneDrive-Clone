@@ -1,14 +1,16 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import useAuthStore from './store/authStore';
+import useThemeStore from './store/themeStore';
 
 // Pages
 import Login from './pages/Login';
 import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
+import Home from './pages/Home';
+import Photos from './pages/Photos';
 import MyFiles from './pages/MyFiles';
 import SharedWithMe from './pages/SharedWithMe';
-import Starred from './pages/Starred';
 import Trash from './pages/Trash';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
@@ -37,6 +39,8 @@ const PublicRoute = ({ children }) => {
 };
 
 function App() {
+  const { theme } = useThemeStore();
+
   return (
     <>
       <Router>
@@ -69,9 +73,10 @@ function App() {
             }
           >
             <Route index element={<MyFiles />} />
+            <Route path="home" element={<Home />} />
+            <Route path="photos" element={<Photos />} />
             <Route path="folder/:folderId" element={<MyFiles />} />
             <Route path="shared" element={<SharedWithMe />} />
-            <Route path="starred" element={<Starred />} />
             <Route path="trash" element={<Trash />} />
             <Route path="profile" element={<Profile />} />
             <Route path="settings" element={<Settings />} />
@@ -95,7 +100,7 @@ function App() {
         pauseOnFocusLoss
         draggable
         pauseOnHover
-        theme="colored"
+        theme={theme === 'dark' ? 'dark' : 'light'}
       />
     </>
   );

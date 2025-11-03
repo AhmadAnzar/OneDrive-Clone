@@ -81,16 +81,6 @@ export const useFileSync = () => {
       }
     };
 
-    // Listen for file star toggles
-    const handleFileStarred = (data) => {
-      if (data.userId === user._id) return;
-
-      const file = files.find(f => f._id === data.fileId);
-      if (file) {
-        updateFile(data.fileId, { isStarred: data.isStarred });
-      }
-    };
-
     // Listen for sync status updates
     const handleSyncUpdate = (data) => {
       setSyncStatus(data.fileId, data.status);
@@ -110,7 +100,6 @@ export const useFileSync = () => {
     socket.on('file_renamed', handleFileRenamed);
     socket.on('file_moved', handleFileMoved);
     socket.on('file_deleted', handleFileDeleted);
-    socket.on('file_starred', handleFileStarred);
     socket.on('sync_update', handleSyncUpdate);
 
     // Cleanup listeners on unmount
@@ -119,7 +108,6 @@ export const useFileSync = () => {
       socket.off('file_renamed', handleFileRenamed);
       socket.off('file_moved', handleFileMoved);
       socket.off('file_deleted', handleFileDeleted);
-      socket.off('file_starred', handleFileStarred);
       socket.off('sync_update', handleSyncUpdate);
     };
   }, [folderId, user, files, addFile, updateFile, removeFile, setSyncStatus]);

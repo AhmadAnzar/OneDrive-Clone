@@ -1,19 +1,32 @@
-import { Upload, FolderPlus, Grid3x3, List, SortAsc, SortDesc, ClipboardList, Check, FolderUp } from 'lucide-react';
-import { ChevronRight, Home } from 'lucide-react';
+import { Check, ChevronRight } from 'lucide-react';
+import {
+  ArrowSortDown20Regular,
+  ChevronDown20Regular,
+  TextAlignLeft20Regular,
+  PanelRight20Regular,
+  Grid20Regular
+} from '@fluentui/react-icons';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useEffect, useState, useRef } from 'react';
 import useFileStore from '../store/fileStore';
+import useThemeStore from '../store/themeStore';
 import { fileAPI } from '../services/api';
 
 function CommandBar({ onActivityClick, showBreadcrumb = true, showActions = true }) {
   const navigate = useNavigate();
   const { folderId } = useParams();
+  const { theme } = useThemeStore();
   const { viewMode, setViewMode, sortBy, setSortBy, sortOrder, setSortOrder } = useFileStore();
   const [breadcrumbs, setBreadcrumbs] = useState([
     { id: null, name: 'My files', path: '/dashboard' }
   ]);
   const [showSortMenu, setShowSortMenu] = useState(false);
   const sortMenuRef = useRef(null);
+
+  // Theme colors
+  const colors = {
+    background: theme === 'dark' ? '#1a1a1a' : '#f5f5f5'
+  };
 
   useEffect(() => {
     const fetchBreadcrumbs = async () => {
@@ -59,78 +72,45 @@ function CommandBar({ onActivityClick, showBreadcrumb = true, showActions = true
   }, []);
 
   return (
-    <div className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
-      {/* Breadcrumb */}
-      {showBreadcrumb && (
-        <div className="px-6 py-2.5 flex items-center space-x-1 text-sm border-b border-gray-200 dark:border-gray-700">
-          {breadcrumbs.map((crumb, index) => (
-            <div key={crumb.id || 'root'} className="flex items-center">
-              {index === 0 && <Home className="h-4 w-4 mr-1.5 text-gray-500 dark:text-gray-400" />}
-              <button
-                onClick={() => navigate(crumb.path)}
-                className={`px-1 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${
-                  index === breadcrumbs.length - 1
-                    ? 'text-gray-900 dark:text-white font-semibold'
-                    : 'text-gray-600 dark:text-gray-400'
-                }`}
-              >
-                {crumb.name}
-              </button>
-              {index < breadcrumbs.length - 1 && (
-                <ChevronRight className="h-4 w-4 mx-0.5 text-gray-400" />
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Command bar */}
-      <div className="px-6 py-3 flex items-center justify-between space-x-4">
-        {/* Left side - Empty space (New button moved to breadcrumb) */}
-        <div></div>
+    <div style={{ backgroundColor: colors.background }}>
+      {/* Combined Breadcrumb and Command bar on one line */}
+      <div className="px-6 py-2.5 flex items-center justify-between space-x-4">
+        {/* Left side - Breadcrumb with My files */}
+        {showBreadcrumb && (
+          <div className="flex items-center space-x-1 text-[13px]">
+            {breadcrumbs.map((crumb, index) => (
+              <div key={crumb.id || 'root'} className="flex items-center">
+                <button
+                  onClick={() => navigate(crumb.path)}
+                  className={`px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors ${
+                    index === breadcrumbs.length - 1
+                      ? 'text-gray-900 dark:text-white font-semibold'
+                      : 'text-gray-600 dark:text-gray-400'
+                  }`}
+                >
+                  {crumb.name}
+                </button>
+                {index < breadcrumbs.length - 1 && (
+                  <ChevronRight className="h-3.5 w-3.5 mx-0.5 text-gray-400" />
+                )}
+              </div>
+            ))}
+          </div>
+        )}
 
         {/* Right side - View controls */}
-        <div className="flex items-center space-x-3">
-          {/* View mode toggle */}
-          <div className="flex items-center space-x-1 bg-gray-100 dark:bg-gray-800 rounded-md p-1">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-1.5 rounded transition-colors ${
-                viewMode === 'grid'
-                  ? 'bg-white dark:bg-gray-700 text-onedrive-blue shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-              }`}
-              title="Grid view"
-            >
-              <Grid3x3 className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-1.5 rounded transition-colors ${
-                viewMode === 'list'
-                  ? 'bg-white dark:bg-gray-700 text-onedrive-blue shadow-sm'
-                  : 'text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200'
-              }`}
-              title="List view"
-            >
-              <List className="h-4 w-4" />
-            </button>
-          </div>
-
-          {/* Sort button with dropdown */}
+        <div className="flex items-center gap-4 text-gray-700 dark:text-gray-300 text-[13px]">
+          {/* Sort */}
           <div className="relative" ref={sortMenuRef}>
             <button
               onClick={() => setShowSortMenu(!showSortMenu)}
-              className={`inline-flex items-center px-3 py-1.5 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${
-                showSortMenu ? 'bg-gray-100 dark:bg-gray-800' : ''
+              className={`flex items-center gap-1 hover:text-black dark:hover:text-white cursor-pointer px-2 py-1 rounded transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 active:bg-gray-200 dark:active:bg-gray-700 group ${
+                showSortMenu ? 'bg-gray-200 dark:bg-gray-700' : ''
               }`}
             >
-              {sortOrder === 'asc' ? (
-                <SortAsc className="h-4 w-4 mr-1.5" />
-              ) : (
-                <SortDesc className="h-4 w-4 mr-1.5" />
-              )}
-              Sort
+              <ArrowSortDown20Regular className="group-hover:text-onedrive-blue transition-colors text-[18px]" />
+              <span className="text-[13px]">Sort</span>
+              <ChevronDown20Regular className="text-gray-500 group-hover:text-onedrive-blue transition-colors text-[16px]" />
             </button>
 
             {/* Sort dropdown menu */}
@@ -179,19 +159,24 @@ function CommandBar({ onActivityClick, showBreadcrumb = true, showActions = true
             )}
           </div>
 
-          {/* Separator */}
-          {onActivityClick && (
-            <div className="h-6 w-px bg-gray-300 dark:bg-gray-600"></div>
-          )}
+          {/* View */}
+          <button
+            onClick={() => setViewMode(viewMode === 'grid' ? 'list' : 'grid')}
+            className="flex items-center gap-1 hover:text-black dark:hover:text-white cursor-pointer px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 active:bg-gray-200 dark:active:bg-gray-700 transition-colors group"
+            title={`Switch to ${viewMode === 'grid' ? 'list' : 'grid'} view`}
+          >
+            {viewMode === 'grid' ? <Grid20Regular className="group-hover:text-onedrive-blue transition-colors text-[18px]" /> : <TextAlignLeft20Regular className="group-hover:text-onedrive-blue transition-colors text-[18px]" />}
+            <ChevronDown20Regular className="text-gray-500 group-hover:text-onedrive-blue transition-colors text-[16px]" />
+          </button>
 
-          {/* Activity button */}
+          {/* Details */}
           {onActivityClick && (
             <button
               onClick={onActivityClick}
-              className="inline-flex items-center px-3 py-1.5 text-gray-700 dark:text-gray-300 text-sm font-medium rounded-md hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+              className="flex items-center gap-1 hover:text-black dark:hover:text-white cursor-pointer px-2 py-1 rounded hover:bg-gray-100 dark:hover:bg-gray-800 active:bg-gray-200 dark:active:bg-gray-700 transition-colors group"
             >
-              <ClipboardList className="h-4 w-4 mr-1.5" />
-              Activity
+              <PanelRight20Regular className="group-hover:text-onedrive-blue transition-colors text-[18px]" />
+              <span className="text-[13px]">Details</span>
             </button>
           )}
         </div>

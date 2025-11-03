@@ -125,15 +125,27 @@ const useFileStore = create((set, get) => ({
     }
   },
 
-  toggleStar: async (id) => {
+  copyFile: async (id, parent, name) => {
     try {
-      const response = await fileAPI.toggleStar(id);
-      set((state) => ({
-        files: state.files.map((file) => (file._id === id ? response.data : file)),
-      }));
-      return { success: true };
+      const response = await fileAPI.copyFile(id, { parent, name });
+
+      // Only add to current view if copying to current folder
+      set((state) => {
+        const currentParentId = state.currentFolder?._id || null;
+        const targetParentId = parent || null;
+
+        if (currentParentId === targetParentId) {
+          return {
+            files: [response.data, ...state.files],
+          };
+        }
+
+        return state;
+      });
+
+      return { success: true, file: response.data };
     } catch (error) {
-      return { success: false, error: error.response?.data?.message || 'Failed to star file' };
+      return { success: false, error: error.response?.data?.message || 'Failed to copy' };
     }
   },
 

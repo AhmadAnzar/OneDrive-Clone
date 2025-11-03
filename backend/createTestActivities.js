@@ -33,7 +33,7 @@ const createTestActivities = async () => {
       },
       {
         user: user._id,
-        action: 'star',
+        action: 'rename',
         targetFile: files[1]?._id,
         details: { fileName: files[1]?.name || 'test-document.pdf' }
       },

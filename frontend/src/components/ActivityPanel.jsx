@@ -1,4 +1,4 @@
-import { X, FileText, Folder, Upload, Download, Edit, Trash2, Share2, MessageSquare, RotateCcw, Star } from 'lucide-react';
+import { X, FileText, Folder, Upload, Download, Edit, Trash2, Share2, MessageSquare, RotateCcw } from 'lucide-react';
 import { format, isToday, isYesterday, parseISO } from 'date-fns';
 
 function ActivityPanel({ isOpen, onClose, activities, loading }) {
@@ -56,10 +56,6 @@ function ActivityPanel({ isOpen, onClose, activities, loading }) {
         return <Share2 className="h-4 w-4 text-indigo-500" />;
       case 'comment':
         return <MessageSquare className="h-4 w-4 text-purple-500" />;
-      case 'star':
-        return <Star className="h-4 w-4 text-yellow-500 fill-current" />;
-      case 'unstar':
-        return <Star className="h-4 w-4 text-gray-400" />;
       default:
         return <FileText className="h-4 w-4 text-gray-500" />;
     }
@@ -89,10 +85,6 @@ function ActivityPanel({ isOpen, onClose, activities, loading }) {
         return `unshared ${fileName}`;
       case 'comment':
         return `commented on ${fileName}`;
-      case 'star':
-        return `starred ${fileName}`;
-      case 'unstar':
-        return `unstarred ${fileName}`;
       default:
         return `performed an action on ${fileName}`;
     }

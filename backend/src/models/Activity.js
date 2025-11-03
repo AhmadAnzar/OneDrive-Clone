@@ -10,7 +10,7 @@ const activitySchema = new mongoose.Schema({
     type: String,
     enum: [
       'upload', 'download', 'delete', 'restore', 'rename', 'move',
-      'share', 'unshare', 'comment', 'version_restore', 'star', 'unstar',
+      'share', 'unshare', 'comment', 'version_restore',
       'create_folder', 'update_permissions'
     ],
     required: true

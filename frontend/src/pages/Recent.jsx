@@ -10,6 +10,7 @@ function Recent() {
   const { fetchFiles, files, loading, uploadFile } = useFileStore();
 
   useEffect(() => {
+    document.title = 'Recent - OneDrive';
     fetchFiles({ recent: 'true' });
   }, [fetchFiles]);
 
@@ -44,7 +45,7 @@ function Recent() {
 
       <CommandBar showBreadcrumb={false} showActions={false} />
 
-      <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700">
+      <div className="px-6 py-4">
         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white flex items-center">
           <Clock className="h-6 w-6 mr-2 text-onedrive-blue" />
           Recent files

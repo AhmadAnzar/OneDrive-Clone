@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import useAuthStore from '../store/authStore';
@@ -10,6 +10,10 @@ function Login() {
     email: '',
     password: '',
   });
+
+  useEffect(() => {
+    document.title = 'Sign in - OneDrive';
+  }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -36,8 +40,8 @@ function Login() {
   return (
     <div style={{
       height: '100vh',
-      background: 'radial-gradient(circle at 50% 20%, #201e39 0%, #0e0b16 100%)',
-      color: '#fff',
+      backgroundColor: '#f5f5f5',
+      color: '#333',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
@@ -50,9 +54,9 @@ function Login() {
         alignItems: 'center'
       }}>
         <div style={{
-          backgroundColor: '#1b1b1b',
+          backgroundColor: '#ffffff',
           borderRadius: '8px',
-          boxShadow: '0 4px 40px rgba(0, 0, 0, 0.7)',
+          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)',
           width: '440px',
           padding: '48px 56px'
         }}>
@@ -65,11 +69,11 @@ function Login() {
             fontSize: '28px',
             fontWeight: 600,
             marginBottom: '8px',
-            color: '#ffffff'
+            color: '#1a1a1a'
           }}>Sign in</h1>
           <p style={{
             fontSize: '15px',
-            color: '#cccccc',
+            color: '#666666',
             marginBottom: '28px'
           }}>Use your Microsoft account.</p>
 

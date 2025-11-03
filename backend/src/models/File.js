@@ -40,10 +40,6 @@ const fileSchema = new mongoose.Schema({
     ref: 'File',
     default: null
   },
-  isStarred: {
-    type: Boolean,
-    default: false
-  },
   isDeleted: {
     type: Boolean,
     default: false

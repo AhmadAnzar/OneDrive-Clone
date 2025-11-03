@@ -9,6 +9,8 @@ function Storage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    document.title = 'Storage - OneDrive';
+
     const fetchStorageStats = async () => {
       try {
         setLoading(true);

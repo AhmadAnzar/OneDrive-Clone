@@ -28,7 +28,9 @@
       "Bash(ls:*)",
       "Bash(node createTestActivities.js:*)",
       "Bash(./start-dev.sh)",
-      "Bash(sudo systemctl start:*)"
+      "Bash(sudo systemctl start:*)",
+      "Bash(npm --prefix frontend run dev)",
+      "Bash(git add:*)"
     ],
     "deny": [],
     "ask": []

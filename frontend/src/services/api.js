@@ -56,9 +56,10 @@ export const fileAPI = {
       onUploadProgress: onProgress,
     }),
   createFolder: (data) => api.post('/files/folder', data),
+  createDocument: (data) => api.post('/files/document', data),
   renameFile: (id, data) => api.put(`/files/${id}/rename`, data),
   moveFile: (id, data) => api.put(`/files/${id}/move`, data),
-  toggleStar: (id) => api.put(`/files/${id}/star`),
+  copyFile: (id, data) => api.post(`/files/${id}/copy`, data),
   deleteFile: (id) => api.delete(`/files/${id}`),
   downloadFile: (id, onProgress) => api.get(`/files/${id}/download`, {
     responseType: 'blob',
@@ -119,5 +120,8 @@ export const activityAPI = {
   getActivities: (params) => api.get('/activities', { params }),
   getFileActivities: (fileId) => api.get(`/activities/file/${fileId}`),
 };
+
+// Standalone helpers
+export const createDocument = (data) => fileAPI.createDocument(data);
 
 export default api;

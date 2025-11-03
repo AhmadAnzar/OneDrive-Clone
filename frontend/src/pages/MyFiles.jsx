@@ -23,6 +23,9 @@ function MyFiles() {
   useFileSync();
 
   useEffect(() => {
+    // Update document title
+    document.title = 'My files - OneDrive';
+
     fetchFiles({ parent: folderId || null });
 
     // Clear current folder when returning to root
@@ -89,7 +92,7 @@ function MyFiles() {
         isFolder={true}
       />
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="flex-1 overflow-y-auto px-6 pb-6">
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <div className="spinner"></div>

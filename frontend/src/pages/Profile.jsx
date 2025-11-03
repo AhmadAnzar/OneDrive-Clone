@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { UserCircle, Mail, Calendar, Shield, Save } from 'lucide-react';
 import useAuthStore from '../store/authStore';
 import { authAPI } from '../services/api';
@@ -12,6 +12,10 @@ function Profile() {
     email: user?.email || ''
   });
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    document.title = 'Profile - OneDrive';
+  }, []);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
